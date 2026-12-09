@@ -32,7 +32,11 @@ export function createApiStore(): StudyStore {
       return request(`/api/words?${qs.toString()}`)
     },
 
-    review: (limit = 20) => request(`/api/review?limit=${limit}`),
+    review(limit = 20, level) {
+      const qs = new URLSearchParams({ limit: String(limit) })
+      if (level) qs.set('level', level)
+      return request(`/api/review?${qs.toString()}`)
+    },
     wrong: (limit = 50) => request(`/api/wrong?limit=${limit}`),
 
     async record(wordId, result: ReviewResult) {

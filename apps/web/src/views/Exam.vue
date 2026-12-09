@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { filterByLevel, loadDict } from '../data/dict'
+import { LEVELS, type Level } from '../data/types'
 import { canSpeak, cancelSpeech, speak } from '../data/speech'
 import { sample, shuffle } from '../data/text'
 import { useStudyStore } from '../stores/study'
@@ -32,7 +33,7 @@ const loading = ref(false)
 const submitting = ref(false)
 
 const size = ref(20)
-const level = ref<'ALL' | 'CET4' | 'CET6'>('ALL')
+const level = ref<'ALL' | Level>('ALL')
 const minutes = ref(15)
 
 const questions = ref<ExamQuestion[]>([])
@@ -274,7 +275,7 @@ onBeforeUnmount(() => {
     <section v-if="stage === 'setup'" class="exam-setup">
       <div class="setup-hero">
         <div class="eyebrow">MOCK EXAM</div>
-        <h2>从 7599 词里自动组卷，计时、答题卡、判分、错题入库一次跑完</h2>
+        <h2>从 13,696 词里按级别自动组卷，计时、答题卡、判分、错题入库一次跑完</h2>
         <p>
           试卷由词库实时生成：词义选择考辨析，拼写填空考产出，听写考听音辨形。
           交卷后错题自动记为「不认识」进入 FSRS 复习队列，正确题记为「认识」。
@@ -295,8 +296,9 @@ onBeforeUnmount(() => {
           <label>范围</label>
           <div class="chip-row">
             <button :class="{ active: level === 'ALL' }" @click="level = 'ALL'">全部</button>
-            <button :class="{ active: level === 'CET4' }" @click="level = 'CET4'">CET4</button>
-            <button :class="{ active: level === 'CET6' }" @click="level = 'CET6'">CET6</button>
+            <button v-for="lv in LEVELS" :key="lv.key" :class="{ active: level === lv.key }" @click="level = lv.key">
+              {{ lv.label }}
+            </button>
           </div>
         </div>
 

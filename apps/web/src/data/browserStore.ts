@@ -6,6 +6,13 @@ import { buildCategoryStats, buildDaily, buildResultMix, computeStreak, dateKey,
 type LogRow = { id?: number; wordId: number; result: ReviewResult | string; reviewedAt: string }
 type SettingRow = { key: string; value: unknown }
 
+/** 超高频功能词：背词队列里排最前面毫无意义，词库里仍然保留可查 */
+export const FUNCTION_WORDS = new Set(
+  'a an the and or but if of to in on at for with as is are was were be been being am do does did have has had i you he she it we they me him her us them my your his its our their this that these those not no so than then there here can could will would shall should may might must from by about into over up out off'.split(
+    ' ',
+  ),
+)
+
 class CetDB extends Dexie {
   words!: Table<Word, number>
   progress!: Table<import('./types').Progress, number>
@@ -61,17 +68,21 @@ export function createBrowserStore(): StudyStore {
 
     async meta() {
       await ensureInit()
-      const [words, learned, questions, sources] = await Promise.all([
+      const [words, learned, questions, sources, all] = await Promise.all([
         db.words.count(),
         db.progress.count(),
         db.questions.count(),
         db.settings.get('sources'),
+        db.words.toArray(),
       ])
+      const levelCounts: Record<string, number> = {}
+      for (const w of all) for (const t of w.tags ?? []) levelCounts[t] = (levelCounts[t] ?? 0) + 1
       return {
         words,
         learned,
         questions,
         sources: (sources?.value as Meta['sources']) ?? [],
+        levelCounts,
       }
     },
 
@@ -80,7 +91,18 @@ export function createBrowserStore(): StudyStore {
       let rows = await db.words.toArray()
       const q = params.q?.trim().toLowerCase()
 
-      if (params.level) rows = rows.filter((w) => w.tags.includes(params.level!.toUpperCase()))
+      if (params.level) {
+        const levels = params.level
+          .split(',')
+          .map((s) => s.trim().toUpperCase())
+          .filter(Boolean)
+        if (levels.length) rows = rows.filter((w) => (w.tags ?? []).some((t) => levels.includes(t)))
+      }
+      if (params.primary && params.level) {
+        const first = params.level.split(',')[0]?.trim().toUpperCase()
+        if (first) rows = rows.filter((w) => (w.primaryLevel ?? '') === first)
+      }
+      if (params.skipStop) rows = rows.filter((w) => !FUNCTION_WORDS.has(w.word))
       if (q) rows = rows.filter((w) => w.word.includes(q) || w.definition.toLowerCase().includes(q))
 
       if (params.status) {
@@ -96,14 +118,20 @@ export function createBrowserStore(): StudyStore {
       return { total, items: rows.slice(offset, offset + limit) }
     },
 
-    async review(limit = 20) {
+    async review(limit = 20, level) {
       await ensureInit()
       const progress = await db.progress.toArray()
       const byId = new Map(progress.map((p) => [p.wordId, p]))
       const now = new Date().toISOString()
+      const levels = (level ?? '')
+        .split(',')
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean)
 
       const rows = (await db.words.toArray())
         .filter((w) => {
+          if (FUNCTION_WORDS.has(w.word)) return false
+          if (levels.length && !(w.tags ?? []).some((t) => levels.includes(t))) return false
           const p = byId.get(w.id)
           return !p || p.dueAt <= now
         })

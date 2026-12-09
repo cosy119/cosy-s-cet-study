@@ -10,6 +10,7 @@ import {
   splitSentences,
 } from '../data/text'
 import type { Word } from '../data/types'
+import { WRITING_CATS, loadWriting, type WritingCat, type WritingItem } from '../data/library'
 
 type Template = {
   key: string
@@ -119,12 +120,30 @@ const DRAFT_KEY = 'cet-study-writing-draft'
 
 const activeKey = ref('argument')
 const draft = ref('')
+
+/** 作文万能句库：按段落功能分类，点一下插入光标处 */
+const writingItems = ref<WritingItem[]>([])
+const writingCat = ref<WritingCat>('OPEN')
+
+/** 模板与万能句分类的默认对应关系，切模板时自动跳到相关分类 */
+const TEMPLATE_CAT: Record<string, WritingCat> = {
+  argument: 'OPEN',
+  chart: 'CHART',
+  letter: 'LETTER',
+}
+
+const catItems = computed(() => writingItems.value.filter((w) => w.cat === writingCat.value))
 const dict = ref<Map<string, Word>>(new Map())
 const loading = ref(true)
 const savedAt = ref('')
 const areaEl = ref<{ textarea?: HTMLTextAreaElement } | null>(null)
 
 const template = computed(() => TEMPLATES.find((t) => t.key === activeKey.value) ?? TEMPLATES[0])
+
+watch(activeKey, (key) => {
+  const cat = TEMPLATE_CAT[key]
+  if (cat) writingCat.value = cat
+})
 
 const stats = computed(() => {
   const text = draft.value
@@ -260,6 +279,9 @@ watch(draft, () => {
 
 onMounted(async () => {
   loading.value = true
+  loadWriting()
+    .then((items) => (writingItems.value = items))
+    .catch(() => (writingItems.value = []))
   try {
     const words = await loadDict()
     dict.value = buildWordMap(words)
@@ -352,23 +374,51 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="panel">
-          <h3 class="panel-title">句型库</h3>
-          <p class="panel-sub">点一下插入到光标处，记得把 ___ 换成自己的内容。</p>
-          <div v-for="g in template.phrases" :key="g.group" class="phrase-group">
-            <div class="phrase-label">{{ g.group }}</div>
-            <button v-for="p in g.items" :key="p" class="phrase-item" @click="insert(p)">
-              {{ p }}
-            </button>
-          </div>
-        </div>
+
       </aside>
+    </section>
+
+    <section class="panel writing-kit">
+      <div class="kit-head">
+        <div>
+          <h3 class="panel-title">作文万能句库</h3>
+          <p class="panel-sub">按段落功能分类，点一下插入到光标处；方括号里的内容换成自己的。</p>
+        </div>
+        <div class="cat-tabs">
+          <button
+            v-for="c in WRITING_CATS"
+            :key="c.key"
+            type="button"
+            class="cat-tab"
+            :class="{ active: writingCat === c.key }"
+            :title="c.desc"
+            @click="writingCat = c.key"
+          >
+            {{ c.label }}
+            <span class="cat-count">{{ writingItems.filter((w) => w.cat === c.key).length }}</span>
+          </button>
+        </div>
+      </div>
+      <p class="cat-desc">{{ WRITING_CATS.find((c) => c.key === writingCat)?.desc }}</p>
+      <div class="writing-list">
+        <button
+          v-for="(item, i) in catItems"
+          :key="i"
+          type="button"
+          class="writing-item"
+          @click="insert(item.en)"
+        >
+          <span class="writing-en">{{ item.en }}</span>
+          <span class="writing-zh">{{ item.zh }}</span>
+          <span class="writing-fn">{{ item.fn }}</span>
+        </button>
+      </div>
     </section>
 
     <section class="panel">
       <h3 class="panel-title">这份自查能做什么、不能做什么</h3>
       <p class="panel-sub">
-        能做的：词数、段落、句长、连接词使用、重复词、拼写是否在 7599 词词库里出现。
+        能做的：词数、段落、句长、连接词使用、重复词、拼写是否在 13,696 词词库里出现。
         不能做的：语法正确性、搭配地道程度、论证逻辑是否成立。这些需要人看，或者接一个大模型评分服务——
         平台默认不接，避免把你的作文发到第三方。
       </p>
@@ -377,6 +427,108 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.cat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cat-tab {
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cat-tab:hover {
+  border-color: var(--brand);
+}
+
+.cat-tab.active {
+  color: #fff;
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.cat-desc {
+  margin: 0 0 8px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.writing-kit {
+  display: flex;
+  flex-direction: column;
+}
+
+.kit-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.cat-count {
+  margin-left: 3px;
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.cat-tab.active .cat-count {
+  color: rgb(255 255 255 / 76%);
+}
+
+.writing-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  max-height: 420px;
+  padding-right: 4px;
+  overflow-y: auto;
+}
+
+.writing-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--surface-2, #f8fafc);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.writing-item:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+
+.writing-en {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.writing-zh {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.writing-fn {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--brand);
+}
+
 .write-toolbar {
   display: flex;
   flex-wrap: wrap;

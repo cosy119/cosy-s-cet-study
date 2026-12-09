@@ -2,26 +2,46 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useStudyStore } from '../stores/study'
-import type { ReviewResult, Word } from '../data/types'
+import { LEVELS, type ReviewResult, type Word } from '../data/types'
+import { splitCollocation } from '../data/library'
 
 const study = useStudyStore()
 const queue = ref<Word[]>([])
 const index = ref(0)
 const show = ref(false)
 const busy = ref(false)
+/** 空字符串表示全库；可多选，存成 CET4,CET6 这样的逗号串 */
+const levels = ref<string[]>([])
+const counts = ref<Record<string, number>>({})
 
 const current = computed(() => queue.value[index.value])
 const progress = computed(() => (queue.value.length ? Math.round(((index.value + 1) / queue.value.length) * 100) : 0))
 
 async function load() {
   try {
-    await study.loadStudy(20)
+    await study.loadStudy(20, levels.value.join(',') || undefined)
     queue.value = [...study.studyWords]
     index.value = 0
     show.value = false
   } catch (e) {
     ElMessage.error(e instanceof Error ? e.message : String(e))
   }
+}
+
+function levelLabel(key: string) {
+  return LEVELS.find((l) => l.key === key)?.label ?? key
+}
+
+function collocationsOf(w: Word) {
+  return (w.collocations ?? []).map(splitCollocation).filter((c) => c.en)
+}
+
+/** '' 表示清空选择回到全库，其余为多选切换 */
+async function pickLevel(key: string) {
+  if (!key) levels.value = []
+  else if (levels.value.includes(key)) levels.value = levels.value.filter((l) => l !== key)
+  else levels.value = [...levels.value, key]
+  await load()
 }
 
 function pronounce() {
@@ -78,6 +98,7 @@ function onKeydown(event: KeyboardEvent) {
 
 onMounted(async () => {
   await load()
+  counts.value = study.meta?.levelCounts ?? {}
   window.addEventListener('keydown', onKeydown)
 })
 
@@ -89,6 +110,22 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="page">
+    <div class="level-bar">
+      <button type="button" class="level-chip" :class="{ active: !levels.length }" @click="pickLevel('')">全库</button>
+      <button
+        v-for="lv in LEVELS"
+        :key="lv.key"
+        type="button"
+        class="level-chip"
+        :class="{ active: levels.includes(lv.key) }"
+        @click="pickLevel(lv.key)"
+      >
+        {{ lv.label }}
+        <span v-if="counts[lv.key]" class="level-count">{{ counts[lv.key].toLocaleString() }}</span>
+      </button>
+      <span class="level-hint">选中的档位一起排复习队列</span>
+    </div>
+
     <div class="study-toolbar">
       <span class="muted">空格显示释义，R 发音，1 / 2 / 3 选择结果</span>
       <div class="study-progress">
@@ -101,7 +138,7 @@ onBeforeUnmount(() => {
       <article class="word-card">
         <div class="word-meta">
           <div class="tag-row">
-            <el-tag v-for="tag in current.tags" :key="tag" size="small">{{ tag }}</el-tag>
+            <span v-for="tag in current.tags" :key="tag" class="level-badge">{{ levelLabel(tag) }}</span>
             <el-tag v-if="current.cefr" size="small" type="info">{{ current.cefr }}</el-tag>
           </div>
           <button class="sound-button" type="button" @click="pronounce">发音</button>
@@ -109,7 +146,10 @@ onBeforeUnmount(() => {
 
         <div class="word-main">
           <h2>{{ current.word }}</h2>
-          <div class="phonetic">{{ current.phonetic || '暂无音标' }}</div>
+          <div class="phonetic">
+            {{ current.uk || current.phonetic || '暂无音标' }}
+            <span v-if="current.us && current.us !== current.uk" class="phonetic-us">US {{ current.us }}</span>
+          </div>
         </div>
 
         <div v-if="show" class="word-detail">
@@ -122,6 +162,14 @@ onBeforeUnmount(() => {
             <p>{{ current.examples[0].en }}</p>
             <span v-if="current.examples[0].zh">{{ current.examples[0].zh }}</span>
           </div>
+          <div v-if="collocationsOf(current).length" class="example-box">
+            <div class="example-label">常用搭配</div>
+            <p v-for="c in collocationsOf(current)" :key="c.en" class="col-line">
+              <strong>{{ c.en }}</strong>
+              <span>{{ c.zh }}</span>
+            </p>
+          </div>
+          <p v-if="current.tip" class="tip-text">{{ current.tip }}</p>
         </div>
 
         <div v-if="!show" class="reveal-row">
@@ -170,6 +218,93 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.level-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.level-chip {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.level-chip:hover {
+  border-color: var(--brand);
+}
+
+.level-chip.active {
+  color: #fff;
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.level-count {
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.level-chip.active .level-count {
+  color: rgb(255 255 255 / 76%);
+}
+
+.level-hint {
+  margin-left: 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.level-badge {
+  padding: 2px 7px;
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-radius: 999px;
+}
+
+.phonetic-us {
+  margin-left: 7px;
+  color: #b0b7c3;
+}
+
+.col-line {
+  display: flex;
+  gap: 8px;
+  margin: 3px 0;
+  font-size: 11px;
+}
+
+.col-line strong {
+  flex: 0 0 auto;
+  color: var(--text);
+}
+
+.col-line span {
+  color: var(--muted);
+}
+
+.tip-text {
+  padding: 8px 10px;
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--text-2);
+  background: var(--brand-soft);
+  border-radius: 9px;
+}
+
 .study-toolbar {
   display: flex;
   align-items: center;

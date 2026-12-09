@@ -6,12 +6,14 @@ const study = useStudyStore()
 
 const activeModules = computed(() => [
   { path: '/study', icon: '词', title: '背词卡', desc: '翻面回忆，结果进入 FSRS 队列', meta: `${study.stats?.total ?? 0} 词可用` },
-  { path: '/wordbook', icon: '库', title: '词库浏览', desc: '搜索、筛选、发音和来源核对', meta: '7599 词' },
+  { path: '/wordbook', icon: '库', title: '词库浏览', desc: '五档分级筛选，含搭配、辨析、英美音标', meta: '13,696 词' },
+  { path: '/phrases', icon: '搭', title: '短语与搭配', desc: '动词短语、介词短语、固定搭配、习语', meta: '23,337 条' },
+  { path: '/sentences', icon: '句', title: '好句库', desc: '按 CEFR 与话题筛选，朗读整句', meta: '7,297 句' },
   { path: '/typing', icon: '打', title: '打字听写', desc: '看词打字、听音拼写、即时纠错', meta: '已上线' },
   { path: '/listening', icon: '听', title: '精听训练', desc: '逐句听写，逐词比对命中率', meta: '可调语速' },
   { path: '/reading', icon: '读', title: '阅读精读', desc: '任意英文按词库标注生词、点词入库', meta: '整库标注' },
   { path: '/translation', icon: '译', title: '翻译训练', desc: '中译英 / 英译中，逐词对照参考译文', meta: '双向' },
-  { path: '/writing', icon: '写', title: '写作训练', desc: '三类模板 + 句型库 + 六项实时自查', meta: '3 类模板' },
+  { path: '/writing', icon: '写', title: '写作训练', desc: '三类模板 + 作文万能句 + 六项自查', meta: '150 条万能句' },
   { path: '/pronounce', icon: '音', title: '发音跟读', desc: '录音回放 + 识别评分，逐词比对', meta: '本地录音' },
   { path: '/exam', icon: '考', title: '模考中心', desc: '自动组卷、计时答题卡、交卷判分', meta: '3 种题型' },
   { path: '/questions', icon: '题', title: '本地题库', desc: '自制示例题，客观题自动判分', meta: '5 道示例' },
@@ -22,6 +24,7 @@ const activeModules = computed(() => [
 
 const plannedModules = [
   { icon: '档', title: 'PDF / EPUB 导入', desc: '用 pdf.js 直接读本地文件，省掉复制粘贴这一步', tag: '可插拔' },
+  { icon: '级', title: '分级学习计划', desc: '按档位排 30 / 60 天计划，自动算每日新词与复习量', tag: '规划中' },
   { icon: '根', title: '词根词缀', desc: '按构词法串词，配合词库的 category 字段做聚类', tag: '规划中' },
   { icon: '音', title: '音素级评分', desc: '本地 Python 强制对齐服务，替代浏览器识别的粗评', tag: '本地增强' },
   { icon: '出', title: '导出 Anki / CSV', desc: '把错词本和学习记录导出到其他复习工具', tag: '规划中' },
@@ -30,7 +33,8 @@ const plannedModules = [
 
 const sources = [
   { name: 'CETVocabulary', type: '词库数据', license: 'CC BY-NC-SA 4.0', status: '已接入' },
-  { name: 'KyleBing/english-vocabulary', type: '补充词库', license: 'BSD-3-Clause', status: '已接入' },
+  { name: 'KyleBing/english-vocabulary', type: '初中 / 高中 / 托福词表', license: 'BSD-3-Clause', status: '已接入' },
+  { name: 'Word Atlas 词光', type: '雅思词库 + 搭配 + 辨析', license: 'CC BY 4.0', status: '已接入' },
   { name: 'ts-fsrs', type: '复习算法', license: 'MIT', status: '已接入' },
   { name: 'Apache ECharts', type: '图表组件', license: 'Apache-2.0', status: '已接入' },
   { name: 'Web Speech API', type: '朗读与识别', license: '浏览器内置', status: '已接入' },
@@ -54,9 +58,9 @@ const sources = [
         </p>
       </div>
       <div class="roadmap-stats">
-        <div><strong>13</strong><span>已上线模块</span></div>
-        <div><strong>5</strong><span>规划模块</span></div>
-        <div><strong>10</strong><span>资源接入点</span></div>
+        <div><strong>15</strong><span>已上线模块</span></div>
+        <div><strong>6</strong><span>规划模块</span></div>
+        <div><strong>11</strong><span>资源接入点</span></div>
       </div>
     </section>
 

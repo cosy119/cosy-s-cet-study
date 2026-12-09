@@ -65,7 +65,11 @@ Windows 下只需要一个 `start.bat`，双击即可。它会自动检查环境
 
 ## 功能
 
-13 个已上线模块，按「学习 → 技能训练 → 考试 → 数据」四组组织。
+17 个已上线模块，按「学习 → 技能训练 → 考试 → 数据」四组组织。
+
+**词库按五档分级**：基础（高中及以前）/ 四级 / 六级 / 雅思 / 托福。一个词可同时属于多档（例如 `sustainable` 同属四级、六级、雅思、托福），
+另用 `primaryLevel` 标出它**首次出现**的档位，界面上「仅本档新增」就是按这个字段过滤——
+雅思档 7,279 词里只有 962 个是雅思新增，其余在四六级已经出现过。
 
 ### 学习
 
@@ -73,8 +77,10 @@ Windows 下只需要一个 `start.bat`，双击即可。它会自动检查环境
 |---|---|
 | 总览 | 今日目标环形进度、4 张指标卡、14 天趋势图、结果分布、词库分类 |
 | 学习路径 | 模块地图 + GitHub 资源接入清单（含许可证与接入状态） |
-| 背词卡 | 翻面回忆，认识 / 模糊 / 不认识三档，键盘 空格/R/1/2/3 |
-| 词库浏览 | 搜索 7599 词，按 CET4 / CET6、掌握状态筛选，分页 + 发音 + 来源标注 |
+| 背词卡 | 翻面回忆，认识 / 模糊 / 不认识三档，键盘 空格/R/1/2/3；可按档位筛复习队列 |
+| 词库浏览 | 搜索 13,696 词，五档分级筛选 + 「仅本档新增」开关，展开看搭配 / 辨析 / 近反义 / 英美音标 |
+| 短语与搭配 | 23,337 条：204 条人工精选必背 + 雅思搭配库自动提取（动词短语 / 动词搭配 / 介词短语 / 固定搭配 / 过渡连接 / 习语） |
+| 好句库 | 7,297 句，按 CEFR（A1–C2）和 19 个话题筛选，朗读整句；默认把 B1/B2 的实用句排前面 |
 
 ### 技能训练
 
@@ -82,16 +88,16 @@ Windows 下只需要一个 `start.bat`，双击即可。它会自动检查环境
 |---|---|---|
 | 打字听写 | 看词打字 / 听音拼写，Enter 检查，拼错自动进错词本 | SpeechSynthesis |
 | 精听训练 | 逐句听写，0.6x / 0.8x / 1x 变速，逐词 LCS 比对命中率 | SpeechSynthesis |
-| 阅读精读 | 粘贴任意英文，按 7599 词词库标注生词 / 未收录 / 基础词，点词入库 | 本地词库索引 |
+| 阅读精读 | 粘贴任意英文，按 13,696 词词库标注生词 / 未收录 / 基础词，点词入库 | 本地词库索引 |
 | 翻译训练 | 中译英（逐词对齐 + 关键词覆盖）/ 英译中（关键词覆盖），记录本地历史 | 词库例句 |
-| 写作训练 | 议论文 / 图表 / 书信三类骨架 + 14 条句型库 + 六项实时自查 | 词库拼写校验 |
+| 写作训练 | 议论文 / 图表 / 书信三类骨架 + 101 条作文万能句（6 类功能）+ 六项实时自查 | 词库拼写校验 |
 | 发音跟读 | 标准音朗读、MediaRecorder 录音回放、语音识别逐词评分；不支持时降级自评 | Web Speech + MediaRecorder |
 
 ### 考试
 
 | 模块 | 说明 |
 |---|---|
-| 模考中心 | 从 7599 词自动组卷（词义选择 / 拼写填空 / 听音写词），计时、答题卡、交卷判分、错题自动入库 |
+| 模考中心 | 按档位从 13,696 词自动组卷（词义选择 / 拼写填空 / 听音写词），计时、答题卡、交卷判分、错题自动入库 |
 | 本地题库 | 自制 5 道示例题，客观题自动判分 |
 | 错词本 | 按错误次数排序，卡片式复习 |
 
@@ -110,15 +116,26 @@ Windows 下只需要一个 `start.bat`，双击即可。它会自动检查环境
 - **词典索引**：`loadDict()` 直读 `public/data/seed.json`，模块级缓存，供阅读标注、自动组卷、语料抽取使用
 - **按词回写**：`recordWord(word, result)` 解决 seed id 与 SQLite 自增 id 不同源的问题
 - **代码分割**：路由按需加载 + vendor 手动分包（vue / element-plus / echarts / vendor）
+- **数据管线**：`scripts/build-library.mjs`（原始词表 → seed.json / phrases.json / sentences.json）→ `scripts/import-words.ts`（seed.json → SQLite）。单一事实来源是 seed.json，避免两套解析逻辑分叉
+- **内容库懒加载**：短语 / 好句 / 万能句不进 IndexedDB，`data/library.ts` 首次访问页面时才 fetch，首页不必为 3 MB 搭配库买单
+- **分级派生**：词表标签打底，CEFR 兜底（A1/A2 → 基础，B1 → 四级，B2 → 六级），否则雅思词库里的 `that`/`they` 会被误标成「仅雅思」
 
 ## 数据规模（当前验证结果）
 
-- 词条：7599（CETVocabulary 5278 + KyleBing 补充 2321）
-- 释义：19527
-- 例句：5276
-- 标签：14532
-- 示例题：5
-- `seed.json`：约 5.14 MB
+| 项目 | 数量 | 说明 |
+|---|---|---|
+| 词条 | 13,696 | 原 7,599 + 雅思独有 1,746 + 托福/中学独有 4,351 |
+| 分级 | 基础 4,163 / 四级 5,081 / 六级 5,223 / 雅思 7,279 / 托福 10,366 | 一个词可属多档 |
+| 主档位新增 | 基础 4,163 / 四级 1,988 / 六级 2,321 / 雅思 962 / 托福 4,262 | 「仅本档新增」用 |
+| 释义 | 26,742 | |
+| 例句 | 8,732 | |
+| 标签 | 32,112 | |
+| 短语搭配 | 23,337 | 精选 204 + 自动提取 23,133 |
+| 好句 | 7,297 | 12–32 词，带中文 |
+| 作文万能句 | 101 | 6 类功能 |
+| 示例题 | 5 | |
+
+发布体积（gzip 后）：`seed.json` 11.1 MB → 2.6 MB，`phrases.json` 3.0 MB → 570 KB，`sentences.json` 2.1 MB → 713 KB。
 
 ## GitHub Pages 部署
 
@@ -146,14 +163,15 @@ cet-study/
 │  └─ src/index.ts
 ├─ apps/web/                 # Vue3 前端
 │  ├─ src/data/              # StudyStore / ApiStore / BrowserStore
-│  │                        # srs.ts(FSRS) stats.ts dict.ts text.ts speech.ts
+│  │                        # srs.ts(FSRS) stats.ts dict.ts text.ts speech.ts library.ts
 │  ├─ src/components/        # BaseChart(ECharts 封装)
 │  ├─ src/styles/            # theme.css 设计 token
 │  ├─ src/stores/            # Pinia
-│  └─ src/views/             # 15 个页面
-├─ scripts/                  # 导入、导出、冒烟测试
-├─ data/sources/             # 词库缓存（gitignore，不提交）
-├─ public/data/seed.json     # Pages 静态数据快照（提交）
+│  └─ src/views/             # 17 个页面
+├─ scripts/                  # build-library.mjs(数据管线) / import-words.ts / verify-ui.mjs
+├─ data/sources/             # 原始词表缓存（gitignore，不提交）
+├─ data/curated/             # 人工精选短语与作文万能句（提交）
+├─ public/data/              # 发布快照：seed / phrases / sentences / writing.json（提交）
 └─ .github/workflows/        # Pages 部署
 ```
 
@@ -174,19 +192,31 @@ npm run build          -> 本地版构建通过（vendor 分包，无 chunk 警�
 npm run build:pages    -> Pages 版构建通过，dist/data/seed.json 存在
 
 # 真实运行时验证（Chrome DevTools Protocol，非静态推断）
-15 个路由控制台零错误                          -> 15/15
-13 项交互用例（含点击/输入/提交）零错误          -> 13/13
-  总览 / 学习路径 / 精听 / 阅读标注 / 模考组卷 /
-  模考答题 / 写作自查 / 翻译对照 / 发音 / 统计 /
-  模考交卷判分 / 精听逐词比对 / 词库分页
-移动端 390px 全部 15 个路由无横向溢出            -> 15/15
+npm run verify:ui（本地 API 模式）
+  17 个路由控制台零错误                        -> 17/17
+  16 项交互用例零错误                          -> 16/16
+  移动端 390px 全部 17 个路由无横向溢出        -> 17/17
 
-# 数据写入实测
-API 模式：POST /api/progress {word,result} -> 200，SQLite learned 0 → 24
-Pages 模式：IndexedDB cet-study v10，words 7599 / progress 84 / logs 84
+npm run verify:ui -- --base http://localhost:4174/cosy-s-cet-study（Pages 静态模式）
+  同上三组，全部通过
 
-# 界面截图
-.tmp-shots/*.png（临时验证产物，已 gitignore）
+关键断言实测值：
+  词库总量          13,696（分档 chip 6 个）
+  雅思「仅本档新增」 962 词，首词 practitioner（C1）
+  短语库            204 条精选 / 24 卡片 / 8 个类型 tab
+  介词短语 tab      首条 in terms of
+  好句库            20 卡片，首句 16 词
+  作文万能句        6 类 tab，图表作文 15 条
+
+# 数据落地实测
+API 模式：SQLite words 13,696 / meanings 26,742 / examples 8,732 / tags 32,112
+Pages 模式：IndexedDB cet-study v10，words 13,696；
+            phrases 23,337 / sentences 7,297 / writing 101（懒加载 fetch）
+
+# 分级查询实测
+GET /api/words?level=IELTS&primary=1&limit=2  -> total 962, practitioner / salvage
+GET /api/words?level=CET4&primary=1&limit=2   -> total 1,988
+GET /api/review?limit=3&level=CET4            -> 只返回带 CET4 标签的词
 ```
 
 构建产物体积（gzip）：

@@ -164,9 +164,9 @@ async function openPage(url, { mobile = false } = {}) {
 // ---------------------------------------------------------------- 用例定义
 
 const ROUTES = [
-  '#/', '#/modules', '#/study', '#/wordbook', '#/typing', '#/listening', '#/reading',
-  '#/translation', '#/writing', '#/pronounce', '#/exam', '#/questions', '#/review',
-  '#/stats', '#/settings',
+  '#/', '#/modules', '#/study', '#/wordbook', '#/phrases', '#/sentences', '#/typing',
+  '#/listening', '#/reading', '#/translation', '#/writing', '#/pronounce', '#/exam',
+  '#/questions', '#/review', '#/stats', '#/settings',
 ]
 
 /** 交互用例：wait 之后先跑 action，再取 probe 断言 */
@@ -283,10 +283,10 @@ const CASES = [
     probe: `(() => ({
       meta: document.querySelector('.editor-meta')?.textContent?.trim() || '',
       checks: document.querySelectorAll('.check-item').length,
-      phrases: document.querySelectorAll('.phrase-item').length,
       outline: document.querySelectorAll('.outline-item').length,
+      kitItems: document.querySelectorAll('.writing-item').length,
     }))()`,
-    expect: (p) => p.checks === 6 && p.phrases >= 10 && p.outline >= 3 && /\d+ 词/.test(p.meta),
+    expect: (p) => p.checks === 6 && p.outline >= 3 && p.kitItems > 10 && /\d+ 词/.test(p.meta),
   },
   {
     name: 'translation',
@@ -337,9 +337,89 @@ const CASES = [
     probe: `(() => ({
       cards: document.querySelectorAll('.word-item').length,
       pager: !!document.querySelector('.pager'),
-      total: (document.body.innerText.match(/共\\s*([\\d,]+)\\s*词/) || [])[1] || '',
+      levelChips: document.querySelectorAll('.level-chip').length,
+      total: (document.body.innerText.match(/([\\d,]+)\\s*词/) || [])[1] || '',
     }))()`,
-    expect: (p) => p.cards === 20 && p.pager && p.total.length > 0,
+    expect: (p) => p.cards === 20 && p.pager && p.levelChips === 6 && p.total.length > 0,
+  },
+  {
+    name: 'wordbook-ielts',
+    hash: '#/wordbook',
+    wait: 2600,
+    action: `(async () => {
+      const chips = [...document.querySelectorAll('.level-chip')]
+      const ielts = chips.find((c) => c.textContent.includes('雅思'))
+      ielts.click()
+      await new Promise((r) => setTimeout(r, 1400))
+      const box = document.querySelector('.primary-check input')
+      if (box) { box.click(); await new Promise((r) => setTimeout(r, 1400)) }
+      return true
+    })()`,
+    probe: `(() => ({
+      cards: document.querySelectorAll('.word-item').length,
+      label: document.querySelector('.result-count')?.textContent?.replace(/\\s+/g, ' ').trim() || '',
+      firstWord: document.querySelector('.word-title strong')?.textContent?.trim() || '',
+    }))()`,
+    expect: (p) => p.cards > 0 && p.label.includes('雅思'),
+  },
+  {
+    name: 'phrases',
+    hash: '#/phrases',
+    wait: 3200,
+    probe: `(() => ({
+      cards: document.querySelectorAll('.phrase-card').length,
+      curated: document.querySelectorAll('.phrase-card.curated').length,
+      tabs: document.querySelectorAll('.type-tab').length,
+      count: document.querySelector('.result-count')?.textContent?.trim() || '',
+    }))()`,
+    expect: (p) => p.cards === 24 && p.curated === 24 && p.tabs >= 7,
+  },
+  {
+    name: 'phrases-prep',
+    hash: '#/phrases',
+    wait: 3000,
+    action: `(async () => {
+      const tabs = [...document.querySelectorAll('.type-tab')]
+      const t = tabs.find((x) => x.textContent.includes('介词短语'))
+      t.click()
+      await new Promise((r) => setTimeout(r, 900))
+      return true
+    })()`,
+    probe: `(() => ({
+      cards: document.querySelectorAll('.phrase-card').length,
+      first: document.querySelector('.phrase-head strong')?.textContent?.trim() || '',
+      badge: document.querySelector('.type-badge')?.textContent?.trim() || '',
+    }))()`,
+    expect: (p) => p.cards > 0 && p.badge === '介词短语',
+  },
+  {
+    name: 'sentences',
+    hash: '#/sentences',
+    wait: 3200,
+    probe: `(() => ({
+      cards: document.querySelectorAll('.sent-card').length,
+      cefrChips: document.querySelectorAll('.chip-row .chip').length,
+      words: document.querySelectorAll('.word-count').length,
+      firstLen: document.querySelector('.sent-en')?.textContent?.trim().split(/\\s+/).length || 0,
+    }))()`,
+    expect: (p) => p.cards === 20 && p.cefrChips > 6 && p.firstLen >= 12,
+  },
+  {
+    name: 'writing-templates',
+    hash: '#/writing',
+    wait: 3200,
+    action: `(async () => {
+      const tab = [...document.querySelectorAll('.cat-tab')].find((x) => x.textContent.includes('图表'))
+      if (tab) tab.click()
+      await new Promise((r) => setTimeout(r, 700))
+      return true
+    })()`,
+    probe: `(() => ({
+      catTabs: document.querySelectorAll('.cat-tab').length,
+      items: document.querySelectorAll('.writing-item').length,
+      activeCat: document.querySelector('.cat-tab.active')?.textContent?.trim() || '',
+    }))()`,
+    expect: (p) => p.catTabs === 6 && p.items > 10 && p.activeCat.includes('图表作文'),
   },
 ]
 

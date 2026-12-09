@@ -26,9 +26,29 @@ type WordDTO = {
   source: string
   license: string
   sourceUrl: string | null
+  primaryLevel: string | null
+  uk: string | null
+  us: string | null
+  topic: string | null
+  tip: string | null
+  collocations: string[]
+  syn: string[]
+  ant: string[]
+  family: string[]
   tags: string[]
   meanings: { pos: string | null; text: string }[]
   examples: { en: string; zh: string | null; source: string | null }[]
+}
+
+/** SQLite 没有数组类型，列表字段以 JSON 字符串存储 */
+function parseList(raw: string | null): string[] {
+  if (!raw) return []
+  try {
+    const v = JSON.parse(raw)
+    return Array.isArray(v) ? v : []
+  } catch {
+    return []
+  }
 }
 
 function toDTO(w: WordWithRelations): WordDTO {
@@ -46,6 +66,15 @@ function toDTO(w: WordWithRelations): WordDTO {
     source: w.source,
     license: w.license,
     sourceUrl: w.sourceUrl,
+    primaryLevel: w.primaryLevel,
+    uk: w.uk,
+    us: w.us,
+    topic: w.topic,
+    tip: w.tip,
+    collocations: parseList(w.collocationsJson),
+    syn: parseList(w.synJson),
+    ant: parseList(w.antJson),
+    family: parseList(w.familyJson),
     tags: w.tags.map((t) => t.tag),
     meanings: w.meanings.map((m) => ({ pos: m.pos, text: m.text })),
     examples: w.examples.map((e) => ({ en: e.en, zh: e.zh, source: e.source })),
@@ -57,28 +86,58 @@ const include = { meanings: true, examples: true, tags: true } as const
 app.get('/api/health', async () => ({ ok: true, mode: 'api', time: new Date().toISOString() }))
 
 app.get('/api/meta', async () => {
-  const [words, learned, questions, sources] = await Promise.all([
+  const [words, learned, questions, sources, tagRows] = await Promise.all([
     prisma.word.count(),
     prisma.userProgress.count(),
     prisma.question.count(),
     prisma.dataSource.findMany({ orderBy: { importedAt: 'desc' } }),
+    prisma.wordTag.groupBy({ by: ['tag'], _count: true }),
   ])
-  return { words, learned, questions, sources }
+  const levelCounts = Object.fromEntries(tagRows.map((r) => [r.tag, r._count]))
+  return { words, learned, questions, sources, levelCounts }
 })
 
-app.get<{ Querystring: { level?: string; status?: string; q?: string; limit?: string; offset?: string } }>(
+/** 超高频功能词，背词队列里排在最前面毫无意义 */
+const FUNCTION_WORDS = new Set(
+  'a an the and or but if of to in on at for with as is are was were be been being am do does did have has had i you he she it we they me him her us them my your his its our their this that these those not no so than then there here can could will would shall should may might must from by about into over up out off'.split(
+    ' ',
+  ),
+)
+
+app.get<{
+  Querystring: {
+    level?: string
+    status?: string
+    q?: string
+    limit?: string
+    offset?: string
+    skipStop?: string
+    primary?: string
+  }
+}>(
   '/api/words',
   async (request) => {
-    const { level, status, q, limit = '20', offset = '0' } = request.query
+    const { level, status, q, limit = '20', offset = '0', skipStop, primary } = request.query
     const where: Record<string, unknown> = {}
 
-    if (level) where.tags = { some: { tag: level.toUpperCase() } }
+    // level 支持逗号分隔的多选，例如 level=CET4,CET6
+    if (level) {
+      const levels = level
+        .split(',')
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean)
+      if (levels.length === 1) where.tags = { some: { tag: levels[0] } }
+      else if (levels.length > 1) where.tags = { some: { tag: { in: levels } } }
+    }
+    // primary=1 时只返回「主档位等于该级别」的词，也就是该级别真正新增的部分
+    if (primary === '1' && level) {
+      const first = level.split(',')[0]?.trim().toUpperCase()
+      if (first) where.primaryLevel = first
+    }
     if (status) where.progress = { status }
+    if (skipStop === '1') where.word = { notIn: [...FUNCTION_WORDS] }
     if (q) {
-      where.OR = [
-        { word: { contains: q } },
-        { definition: { contains: q } },
-      ]
+      where.OR = [{ word: { contains: q } }, { definition: { contains: q } }]
     }
 
     const take = Math.min(Number(limit) || 20, 200)
@@ -106,14 +165,18 @@ app.get<{ Params: { id: string } }>('/api/words/:id', async (request, reply) => 
   return toDTO(row)
 })
 
-app.get<{ Querystring: { limit?: string } }>('/api/review', async (request) => {
+app.get<{ Querystring: { limit?: string; level?: string } }>('/api/review', async (request) => {
   const take = Math.min(Number(request.query.limit) || 20, 100)
+  const levels = (request.query.level ?? '')
+    .split(',')
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean)
+
   const rows = await prisma.word.findMany({
     where: {
-      OR: [
-        { progress: { dueAt: { lte: new Date() } } },
-        { progress: { is: null } },
-      ],
+      word: { notIn: [...FUNCTION_WORDS] },
+      ...(levels.length ? { tags: { some: { tag: { in: levels } } } } : {}),
+      OR: [{ progress: { dueAt: { lte: new Date() } } }, { progress: { is: null } }],
     },
     include,
     orderBy: [{ frequency: 'desc' }],

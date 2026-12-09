@@ -80,8 +80,8 @@ export function wordsWithExamples(words: Word[]): Word[] {
 }
 
 /** 按 CET4 / CET6 / 全部 过滤 */
-export function filterByLevel(words: Word[], level: 'CET4' | 'CET6' | 'ALL'): Word[] {
-  if (level === 'ALL') return words
+export function filterByLevel(words: Word[], level: string): Word[] {
+  if (!level || level === 'ALL') return words
   return words.filter((w) => w.tags.includes(level))
 }
 

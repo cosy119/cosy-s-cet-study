@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { store } from '../data'
-import type { Word } from '../data/types'
+import { LEVELS, type Word } from '../data/types'
+import { splitCollocation } from '../data/library'
 
 const words = ref<Word[]>([])
 const total = ref(0)
@@ -12,7 +13,22 @@ const status = ref('')
 const page = ref(1)
 const pageSize = 20
 const loading = ref(false)
+const counts = ref<Record<string, number>>({})
+const totalWords = ref(0)
+const expanded = ref<number | null>(null)
+/** 只看该档新增词，避免「雅思」档里全是 and / the 这类基础词 */
+const primaryOnly = ref(false)
 let timer: ReturnType<typeof setTimeout> | null = null
+
+const levelChips = computed(() => [
+  { key: '', label: '全部', short: '全', count: totalWords.value },
+  ...LEVELS.map((lv) => ({ key: lv.key, label: lv.label, short: lv.short, count: counts.value[lv.key] ?? 0 })),
+])
+
+const currentLevelLabel = computed(() => {
+  if (!level.value) return '全部词书'
+  return LEVELS.find((lv) => lv.key === level.value)?.label ?? level.value
+})
 
 async function load() {
   loading.value = true
@@ -23,6 +39,7 @@ async function load() {
       status: status.value || undefined,
       limit: pageSize,
       offset: (page.value - 1) * pageSize,
+      primary: primaryOnly.value && level.value ? 1 : undefined,
     })
     words.value = res.items
     total.value = res.total
@@ -41,59 +58,147 @@ function scheduleLoad() {
   }, 250)
 }
 
+function pickLevel(key: string) {
+  level.value = level.value === key ? '' : key
+}
+
 function changePage(next: number) {
   page.value = next
   load()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-function pronounce(word: string) {
+function pronounce(text: string, lang = 'en-US') {
   if (!('speechSynthesis' in window)) return
-  const u = new SpeechSynthesisUtterance(word)
-  u.lang = 'en-US'
+  const u = new SpeechSynthesisUtterance(text)
+  u.lang = lang
   u.rate = 0.9
   window.speechSynthesis.cancel()
   window.speechSynthesis.speak(u)
 }
 
-watch([q, level, status], scheduleLoad)
-onMounted(load)
+/** 词卡上优先显示英音，退回旧字段 */
+function phoneticOf(w: Word) {
+  return w.uk || w.phonetic || ''
+}
+
+function collocationsOf(w: Word) {
+  return (w.collocations ?? []).map(splitCollocation).filter((c) => c.en)
+}
+
+function toggle(id: number) {
+  expanded.value = expanded.value === id ? null : id
+}
+
+watch([q, level, status, primaryOnly], scheduleLoad)
+
+onMounted(async () => {
+  await load()
+  try {
+    const meta = await store.meta()
+    counts.value = meta.levelCounts ?? {}
+    totalWords.value = meta.words
+  } catch {
+    counts.value = {}
+  }
+})
 </script>
 
 <template>
   <div class="page">
     <div class="wordbook-toolbar">
+      <div class="level-chips">
+        <button
+          v-for="chip in levelChips"
+          :key="chip.key || 'all'"
+          type="button"
+          class="level-chip"
+          :class="{ active: level === chip.key }"
+          @click="pickLevel(chip.key)"
+        >
+          <span class="chip-short">{{ chip.short }}</span>
+          <span class="chip-body">
+            <span class="chip-label">{{ chip.label }}</span>
+            <span class="chip-count">{{ chip.count ? chip.count.toLocaleString() : '—' }}</span>
+          </span>
+        </button>
+      </div>
       <div class="filters">
         <el-input v-model="q" placeholder="搜索单词或释义" clearable class="search-input" />
-        <el-select v-model="level" placeholder="全部词书" clearable class="filter-select">
-          <el-option label="四级 CET4" value="CET4" />
-          <el-option label="六级 CET6" value="CET6" />
-        </el-select>
+        <el-checkbox v-model="primaryOnly" :disabled="!level" class="primary-check">
+          仅本档新增
+        </el-checkbox>
         <el-select v-model="status" placeholder="全部状态" clearable class="filter-select">
           <el-option label="学习中" value="LEARNING" />
           <el-option label="已掌握" value="MASTERED" />
         </el-select>
+        <span class="result-count">
+          {{ currentLevelLabel }}{{ primaryOnly && level ? ' 新增' : '' }} · {{ total.toLocaleString() }} 词
+        </span>
       </div>
-      <span class="result-count">共 {{ total.toLocaleString() }} 词</span>
     </div>
 
     <section v-loading="loading" class="word-grid">
       <article v-for="word in words" :key="word.id" class="word-item">
         <div class="word-item-head">
-          <div>
+          <div class="word-title">
             <strong>{{ word.word }}</strong>
-            <span class="phonetic">{{ word.phonetic || '暂无音标' }}</span>
+            <span v-if="phoneticOf(word)" class="phonetic">{{ phoneticOf(word) }}</span>
+            <span v-if="word.us && word.us !== word.uk" class="phonetic us">US {{ word.us }}</span>
           </div>
-          <button class="sound-button" type="button" @click="pronounce(word.word)">发音</button>
+          <div class="head-actions">
+            <button class="sound-button" type="button" @click="pronounce(word.word)">英</button>
+            <button class="sound-button" type="button" @click="pronounce(word.word, 'en-US')">美</button>
+          </div>
         </div>
+
         <p class="definition">{{ word.definition }}</p>
+
         <div class="word-meta">
           <div class="tag-row">
-            <el-tag v-for="tag in word.tags.slice(0, 4)" :key="tag" size="small">{{ tag }}</el-tag>
+            <span v-for="lv in LEVELS.filter((l) => word.tags.includes(l.key))" :key="lv.key" class="level-badge">
+              {{ lv.label }}
+            </span>
             <el-tag v-if="word.cefr" size="small" type="info">{{ word.cefr }}</el-tag>
+            <el-tag v-if="word.topic" size="small" type="success">{{ word.topic }}</el-tag>
           </div>
           <span class="source">{{ word.source }}</span>
         </div>
+
         <p v-if="word.examples.length" class="example">{{ word.examples[0].en }}</p>
+        <p v-if="word.examples.length && word.examples[0].zh" class="example-zh">{{ word.examples[0].zh }}</p>
+
+        <button
+          v-if="collocationsOf(word).length || word.tip || (word.syn ?? []).length"
+          type="button"
+          class="more-toggle"
+          @click="toggle(word.id)"
+        >
+          {{ expanded === word.id ? '收起搭配与辨析' : '搭配 / 辨析 / 近反义' }}
+        </button>
+
+        <div v-if="expanded === word.id" class="word-extra">
+          <div v-if="collocationsOf(word).length" class="extra-block">
+            <h5>常用搭配</h5>
+            <ul>
+              <li v-for="c in collocationsOf(word)" :key="c.en">
+                <span class="col-en">{{ c.en }}</span>
+                <span class="col-zh">{{ c.zh }}</span>
+              </li>
+            </ul>
+          </div>
+          <div v-if="word.tip" class="extra-block">
+            <h5>易混辨析</h5>
+            <p class="tip-text">{{ word.tip }}</p>
+          </div>
+          <div v-if="(word.syn ?? []).length" class="extra-block">
+            <h5>近义 / 反义</h5>
+            <div class="syn-row">
+              <span v-for="s in word.syn" :key="s" class="syn syn-near">{{ s }}</span>
+              <span v-for="s in word.ant" :key="s" class="syn syn-anti">{{ s }}</span>
+            </div>
+          </div>
+        </div>
       </article>
     </section>
 
@@ -110,10 +215,72 @@ onMounted(load)
 <style scoped>
 .wordbook-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 12px;
+}
+
+.level-chips {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.level-chip {
+  display: flex;
+  gap: 9px;
   align-items: center;
-  justify-content: space-between;
+  padding: 10px 12px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.level-chip:hover {
+  border-color: var(--brand);
+  transform: translateY(-1px);
+}
+
+.level-chip.active {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+
+.chip-short {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-radius: 9px;
+}
+
+.level-chip.active .chip-short {
+  color: #fff;
+  background: var(--brand);
+}
+
+.chip-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chip-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.chip-count {
+  font-size: 10px;
+  color: var(--muted);
 }
 
 .filters {
@@ -131,7 +298,16 @@ onMounted(load)
   width: 130px;
 }
 
+.primary-check {
+  font-size: 11px;
+}
+
+.primary-check :deep(.el-checkbox__label) {
+  font-size: 11px;
+}
+
 .result-count {
+  margin-left: auto;
   color: var(--muted);
   font-size: 11px;
   font-weight: 700;
@@ -154,31 +330,54 @@ onMounted(load)
 
 .word-item-head {
   display: flex;
+  gap: 10px;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
 }
 
-.word-item-head strong {
+.word-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.word-title strong {
   font-size: 22px;
   letter-spacing: -0.03em;
 }
 
 .phonetic {
-  margin-left: 8px;
   color: var(--muted);
   font-size: 11px;
 }
 
+.phonetic.us {
+  color: #98a2b3;
+}
+
+.head-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
 .sound-button {
-  padding: 3px 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   color: var(--brand);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   background: var(--brand-soft);
   border: 0;
   border-radius: 999px;
   cursor: pointer;
+}
+
+.sound-button:hover {
+  color: #fff;
+  background: var(--brand);
 }
 
 .definition {
@@ -196,6 +395,22 @@ onMounted(load)
   justify-content: space-between;
 }
 
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.level-badge {
+  padding: 2px 7px;
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-radius: 999px;
+}
+
 .source {
   color: #98a2b3;
   font-size: 9px;
@@ -211,6 +426,95 @@ onMounted(load)
   border-top: 1px solid var(--line);
 }
 
+.example-zh {
+  margin: 3px 0 0;
+  color: #98a2b3;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.more-toggle {
+  padding: 4px 0 0;
+  margin-top: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--brand);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.word-extra {
+  padding-top: 10px;
+  margin-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.extra-block {
+  margin-bottom: 10px;
+}
+
+.extra-block h5 {
+  margin: 0 0 5px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.extra-block ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.extra-block li {
+  display: flex;
+  gap: 8px;
+  padding: 2px 0;
+  font-size: 11px;
+}
+
+.col-en {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.col-zh {
+  color: var(--muted);
+}
+
+.tip-text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+
+.syn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.syn {
+  padding: 2px 7px;
+  font-size: 10px;
+  border-radius: 999px;
+}
+
+.syn-near {
+  color: #0f766e;
+  background: #ccfbf1;
+}
+
+.syn-anti {
+  color: #b42318;
+  background: #fee4e2;
+}
+
 .pager {
   display: flex;
   gap: 10px;
@@ -218,6 +522,12 @@ onMounted(load)
   justify-content: center;
   color: var(--muted);
   font-size: 11px;
+}
+
+@media (max-width: 1000px) {
+  .level-chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 800px) {
@@ -236,6 +546,17 @@ onMounted(load)
   .filter-select {
     flex: 1;
     width: auto;
+  }
+
+  .result-count {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .level-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

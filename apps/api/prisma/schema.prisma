@@ -8,25 +8,38 @@ datasource db {
 }
 
 model Word {
-  id        Int            @id @default(autoincrement())
-  word      String         @unique
-  phonetic  String?
-  definition String
-  category  String?
-  cefr      String?
-  frequency Int            @default(0)
-  score     Float          @default(0)
-  academic  Boolean        @default(false)
-  advanced  Boolean        @default(false)
-  source    String
-  license   String
-  sourceUrl String?
-  createdAt DateTime       @default(now())
-  meanings  WordMeaning[]
-  examples  WordExample[]
-  tags      WordTag[]
-  progress  UserProgress?
-  logs      ReviewLog[]
+  id             Int            @id @default(autoincrement())
+  word           String         @unique
+  phonetic       String?
+  definition     String
+  category       String?
+  cefr           String?
+  frequency      Int            @default(0)
+  score          Float          @default(0)
+  academic       Boolean        @default(false)
+  advanced       Boolean        @default(false)
+  source         String
+  license        String
+  sourceUrl      String?
+  // 分级与雅思扩展字段（数组以 JSON 字符串存储，SQLite 无原生数组类型）
+  primaryLevel   String?
+  uk             String?
+  us             String?
+  topic          String?
+  tip            String?
+  collocationsJson String?
+  synJson        String?
+  antJson        String?
+  familyJson     String?
+  createdAt      DateTime       @default(now())
+  meanings       WordMeaning[]
+  examples       WordExample[]
+  tags           WordTag[]
+  progress       UserProgress?
+  logs           ReviewLog[]
+
+  @@index([frequency])
+  @@index([primaryLevel])
 }
 
 model WordMeaning {

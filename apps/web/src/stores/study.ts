@@ -32,8 +32,9 @@ export const useStudyStore = defineStore('study', () => {
     meta.value = await store.meta()
   }
 
-  async function loadStudy(limit = 10) {
-    const res = await store.review(limit)
+  /** level 支持逗号分隔的多选，例如 'CET4,CET6'；不传则全库 */
+  async function loadStudy(limit = 10, level?: string) {
+    const res = await store.review(limit, level)
     studyWords.value = res.items
   }
 

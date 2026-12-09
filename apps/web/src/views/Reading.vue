@@ -223,7 +223,7 @@ onMounted(async () => {
   <div class="page">
     <section class="read-toolbar">
       <div class="toolbar-left">
-        <span class="muted">粘贴任意英文文本，按 7599 词词库标注生词</span>
+        <span class="muted">粘贴任意英文文本，按 13,696 词词库标注生词</span>
       </div>
       <div class="toolbar-right">
         <el-button size="small" @click="loadSample">载入示例文本</el-button>

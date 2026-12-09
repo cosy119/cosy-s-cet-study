@@ -1,5 +1,16 @@
 export type ReviewResult = 'KNOW' | 'FUZZY' | 'UNKNOWN'
 
+/** 五档分级：基础（高中及以前）/ 四级 / 六级 / 雅思 / 托福 */
+export type Level = 'BASIC' | 'CET4' | 'CET6' | 'IELTS' | 'TOEFL'
+
+export const LEVELS: { key: Level; label: string; short: string; desc: string }[] = [
+  { key: 'BASIC', label: '基础', short: '基', desc: '高中及以前' },
+  { key: 'CET4', label: '四级', short: '四', desc: 'CET-4 考纲' },
+  { key: 'CET6', label: '六级', short: '六', desc: 'CET-6 考纲' },
+  { key: 'IELTS', label: '雅思', short: '雅', desc: 'IELTS 核心' },
+  { key: 'TOEFL', label: '托福', short: '托', desc: 'TOEFL 核心' },
+]
+
 export type Word = {
   id: number
   word: string
@@ -17,6 +28,20 @@ export type Word = {
   tags: string[]
   meanings: { pos: string | null; text: string }[]
   examples: { en: string; zh: string | null; source: string | null }[]
+  /** 主要归属档位（取最低档），用于学习路径建议 */
+  primaryLevel?: string | null
+  /** 英式 / 美式音标（雅思词库提供） */
+  uk?: string | null
+  us?: string | null
+  /** 雅思话题分类 */
+  topic?: string | null
+  /** 易混词辨析 */
+  tip?: string | null
+  /** 常用搭配，格式「英文｜中文」 */
+  collocations?: string[]
+  syn?: string[]
+  ant?: string[]
+  family?: string[]
 }
 
 export type Progress = {
@@ -92,22 +117,30 @@ export type Meta = {
   learned: number
   questions: number
   sources: SourceInfo[]
+  levelCounts?: Record<string, number>
 }
 
 export type SeedFile = {
   version: string
   generatedAt: string
+  levels?: string[]
+  levelCounts?: Record<string, number>
   words: Word[]
   questions: Question[]
   sources: SourceInfo[]
 }
 
 export type QueryWords = {
+  /** 支持逗号分隔的多选，例如 CET4,CET6 */
   level?: string
   status?: string
   q?: string
   limit?: number
   offset?: number
+  /** 置 1 时排除 the / a / of 这类超高频功能词 */
+  skipStop?: number
+  /** 置 1 时只返回该级别新增的词（按 primaryLevel 过滤） */
+  primary?: number
 }
 
 export interface StudyStore {
@@ -115,7 +148,7 @@ export interface StudyStore {
   health(): Promise<{ ok: boolean; mode: string; time?: string }>
   meta(): Promise<Meta>
   words(params?: QueryWords): Promise<{ total: number; items: Word[] }>
-  review(limit?: number): Promise<{ items: Word[] }>
+  review(limit?: number, level?: string): Promise<{ items: Word[] }>
   wrong(limit?: number): Promise<{ items: Word[] }>
   record(wordId: number, result: ReviewResult): Promise<void>
   /**

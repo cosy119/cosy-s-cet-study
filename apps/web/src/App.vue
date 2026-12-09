@@ -14,6 +14,8 @@ const navGroups = [
       { path: '/modules', label: '学习路径', icon: '路' },
       { path: '/study', label: '背词卡', icon: '词' },
       { path: '/wordbook', label: '词库浏览', icon: '库' },
+      { path: '/phrases', label: '短语与搭配', icon: '搭' },
+      { path: '/sentences', label: '好句库', icon: '句' },
     ],
   },
   {

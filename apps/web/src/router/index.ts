@@ -26,7 +26,19 @@ export const router = createRouter({
       path: '/wordbook',
       name: 'wordbook',
       component: () => import('../views/Wordbook.vue'),
-      meta: { title: '词库浏览', subtitle: '搜索 7599 词，按 CET4 / CET6 和掌握状态筛选。', group: '学习' },
+      meta: { title: '词库浏览', subtitle: '13,696 词，按基础 / 四级 / 六级 / 雅思 / 托福分级筛选，含搭配与辨析。', group: '学习' },
+    },
+    {
+      path: '/phrases',
+      name: 'phrases',
+      component: () => import('../views/Phrases.vue'),
+      meta: { title: '短语与搭配', subtitle: '动词短语、介词短语、固定搭配、过渡连接、习语，含必背精选。', group: '学习' },
+    },
+    {
+      path: '/sentences',
+      name: 'sentences',
+      component: () => import('../views/Sentences.vue'),
+      meta: { title: '好句库', subtitle: '按 CEFR 难度和话题筛选，朗读整句练语感。', group: '学习' },
     },
     {
       path: '/typing',
@@ -56,7 +68,7 @@ export const router = createRouter({
       path: '/writing',
       name: 'writing',
       component: () => import('../views/Writing.vue'),
-      meta: { title: '写作训练', subtitle: '三类模板 + 句型库 + 实时自查：词数、段落、句长、衔接和拼写。', group: '技能训练' },
+      meta: { title: '写作训练', subtitle: '三类模板 + 作文万能句 + 实时自查：词数、段落、句长、衔接和拼写。', group: '技能训练' },
     },
     {
       path: '/pronounce',
@@ -68,7 +80,7 @@ export const router = createRouter({
       path: '/exam',
       name: 'exam',
       component: () => import('../views/Exam.vue'),
-      meta: { title: '模考中心', subtitle: '从 7599 词自动组卷，计时答题卡、交卷判分、错题自动入库。', group: '考试' },
+      meta: { title: '模考中心', subtitle: '按级别从 13,696 词自动组卷，计时答题卡、交卷判分、错题自动入库。', group: '考试' },
     },
     {
       path: '/questions',
