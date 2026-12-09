@@ -47,6 +47,12 @@ export const useStudyStore = defineStore('study', () => {
     await refreshStats()
   }
 
+  /** 按单词回写，供阅读 / 精听 / 翻译 / 模考这些用 seed 词库的模块使用 */
+  async function recordWord(word: string, result: ReviewResult) {
+    await store.recordWord(word, result)
+    await refreshStats()
+  }
+
   async function loadQuestions() {
     const res = await store.questions()
     questions.value = res.items
@@ -72,6 +78,7 @@ export const useStudyStore = defineStore('study', () => {
     loadStudy,
     loadWrong,
     record,
+    recordWord,
     loadQuestions,
     submit,
   }

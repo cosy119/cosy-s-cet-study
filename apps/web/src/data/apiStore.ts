@@ -42,6 +42,13 @@ export function createApiStore(): StudyStore {
       })
     },
 
+    async recordWord(word: string, result: ReviewResult) {
+      await request('/api/progress', {
+        method: 'POST',
+        body: JSON.stringify({ word, result }),
+      })
+    },
+
     stats: () => request<Stats>('/api/stats'),
     questions: () => request<{ items: Question[] }>('/api/questions'),
 

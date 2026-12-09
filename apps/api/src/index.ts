@@ -133,66 +133,94 @@ app.get<{ Querystring: { limit?: string } }>('/api/wrong', async (request) => {
   return { items: rows.map(toDTO) }
 })
 
+const RESULTS = ['KNOW', 'FUZZY', 'UNKNOWN']
+
+/** 把一次复习结果写进 UserProgress + ReviewLog，两个路由共用 */
+async function applyProgress(wordId: number, result: string) {
+  const existing = await prisma.userProgress.findUnique({ where: { wordId } })
+  const now = new Date()
+  const scheduled = applyReview(existing, result, now)
+
+  let correctCount = existing?.correctCount ?? 0
+  let wrongCount = existing?.wrongCount ?? 0
+  let streak = existing?.streak ?? 0
+
+  if (result === 'KNOW') {
+    correctCount += 1
+    streak += 1
+  } else if (result === 'FUZZY') {
+    correctCount += 1
+    streak = 0
+  } else {
+    wrongCount += 1
+    streak = 0
+  }
+
+  const values = {
+    status: scheduled.status,
+    correctCount,
+    wrongCount,
+    streak,
+    ease: existing?.ease ?? 2.5,
+    interval: scheduled.card.scheduled_days,
+    stability: scheduled.card.stability,
+    difficulty: scheduled.card.difficulty,
+    reps: scheduled.card.reps,
+    lapses: scheduled.card.lapses,
+    fsrsState: scheduled.state,
+    lastReview: now,
+    scheduledDays: scheduled.card.scheduled_days,
+    learningSteps: scheduled.card.learning_steps,
+    dueAt: scheduled.card.due,
+  }
+
+  const progress = await prisma.userProgress.upsert({
+    where: { wordId },
+    create: { wordId, ...values },
+    update: values,
+  })
+
+  await prisma.reviewLog.create({ data: { wordId, result } })
+
+  return progress
+}
+
 app.post<{ Params: { id: string }; Body: { result?: string } }>(
   '/api/progress/:id',
   async (request, reply) => {
     const wordId = Number(request.params.id)
     const result = request.body?.result
-    if (!['KNOW', 'FUZZY', 'UNKNOWN'].includes(result ?? '')) {
+    if (!RESULTS.includes(result ?? '')) {
       return reply.code(400).send({ error: 'result must be KNOW | FUZZY | UNKNOWN' })
     }
 
     const word = await prisma.word.findUnique({ where: { id: wordId } })
     if (!word) return reply.code(404).send({ error: 'word not found' })
 
-    const existing = await prisma.userProgress.findUnique({ where: { wordId } })
-    const now = new Date()
-    const scheduled = applyReview(existing, result as string, now)
-
-    let correctCount = existing?.correctCount ?? 0
-    let wrongCount = existing?.wrongCount ?? 0
-    let streak = existing?.streak ?? 0
-
-    if (result === 'KNOW') {
-      correctCount += 1
-      streak += 1
-    } else if (result === 'FUZZY') {
-      correctCount += 1
-      streak = 0
-    } else {
-      wrongCount += 1
-      streak = 0
-    }
-
-    const values = {
-      status: scheduled.status,
-      correctCount,
-      wrongCount,
-      streak,
-      ease: existing?.ease ?? 2.5,
-      interval: scheduled.card.scheduled_days,
-      stability: scheduled.card.stability,
-      difficulty: scheduled.card.difficulty,
-      reps: scheduled.card.reps,
-      lapses: scheduled.card.lapses,
-      fsrsState: scheduled.state,
-      lastReview: now,
-      scheduledDays: scheduled.card.scheduled_days,
-      learningSteps: scheduled.card.learning_steps,
-      dueAt: scheduled.card.due,
-    }
-
-    const progress = await prisma.userProgress.upsert({
-      where: { wordId },
-      create: { wordId, ...values },
-      update: values,
-    })
-
-    await prisma.reviewLog.create({ data: { wordId, result: result as string } })
-
+    const progress = await applyProgress(wordId, result as string)
     return { ok: true, progress }
   },
 )
+
+/**
+ * 按单词拼写回写。
+ * 前端阅读 / 精听 / 翻译 / 模考的词来自 seed.json，其 id 与 SQLite 自增 id 不是同一套，
+ * 所以这些模块必须走这个路由，不能走 /api/progress/:id。
+ */
+app.post<{ Body: { word?: string; result?: string } }>('/api/progress', async (request, reply) => {
+  const raw = request.body?.word?.trim()
+  const result = request.body?.result
+  if (!raw) return reply.code(400).send({ error: 'word is required' })
+  if (!RESULTS.includes(result ?? '')) {
+    return reply.code(400).send({ error: 'result must be KNOW | FUZZY | UNKNOWN' })
+  }
+
+  const word = await prisma.word.findFirst({ where: { word: raw.toLowerCase() } })
+  if (!word) return reply.code(404).send({ error: `word not found: ${raw}` })
+
+  const progress = await applyProgress(word.id, result as string)
+  return { ok: true, wordId: word.id, progress }
+})
 
 app.get('/api/stats', async () => {
   const [total, learned, groups, logs, dueToday, categories] = await Promise.all([

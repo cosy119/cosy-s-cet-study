@@ -118,6 +118,12 @@ export interface StudyStore {
   review(limit?: number): Promise<{ items: Word[] }>
   wrong(limit?: number): Promise<{ items: Word[] }>
   record(wordId: number, result: ReviewResult): Promise<void>
+  /**
+   * 按单词拼写记录复习结果。
+   * 阅读、精听、翻译、模考等模块的词来自 seed.json，其 id 与 SQLite 自增 id 不是同一套，
+   * 所以这些模块必须按单词回写，不能按 id。
+   */
+  recordWord(word: string, result: ReviewResult): Promise<void>
   stats(): Promise<Stats>
   questions(): Promise<{ items: Question[] }>
   submit(answers: { questionId: number; answer: string }[]): Promise<{ score: number; total: number }>

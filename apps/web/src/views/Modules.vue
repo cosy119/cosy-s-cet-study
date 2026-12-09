@@ -8,19 +8,24 @@ const activeModules = computed(() => [
   { path: '/study', icon: '词', title: '背词卡', desc: '翻面回忆，结果进入 FSRS 队列', meta: `${study.stats?.total ?? 0} 词可用` },
   { path: '/wordbook', icon: '库', title: '词库浏览', desc: '搜索、筛选、发音和来源核对', meta: '7599 词' },
   { path: '/typing', icon: '打', title: '打字听写', desc: '看词打字、听音拼写、即时纠错', meta: '已上线' },
-  { path: '/review', icon: '错', title: '错词本', desc: '按错误次数排序，优先复习', meta: '已上线' },
+  { path: '/listening', icon: '听', title: '精听训练', desc: '逐句听写，逐词比对命中率', meta: '可调语速' },
+  { path: '/reading', icon: '读', title: '阅读精读', desc: '任意英文按词库标注生词、点词入库', meta: '整库标注' },
+  { path: '/translation', icon: '译', title: '翻译训练', desc: '中译英 / 英译中，逐词对照参考译文', meta: '双向' },
+  { path: '/writing', icon: '写', title: '写作训练', desc: '三类模板 + 句型库 + 六项实时自查', meta: '3 类模板' },
+  { path: '/pronounce', icon: '音', title: '发音跟读', desc: '录音回放 + 识别评分，逐词比对', meta: '本地录音' },
+  { path: '/exam', icon: '考', title: '模考中心', desc: '自动组卷、计时答题卡、交卷判分', meta: '3 种题型' },
   { path: '/questions', icon: '题', title: '本地题库', desc: '自制示例题，客观题自动判分', meta: '5 道示例' },
+  { path: '/review', icon: '错', title: '错词本', desc: '按错误次数排序，优先复习', meta: '已上线' },
   { path: '/stats', icon: '图', title: '学习统计', desc: '14 天趋势、结果分布、分类统计', meta: 'ECharts' },
   { path: '/settings', icon: '设', title: '设置与备份', desc: '数据来源、许可证、JSON 备份', meta: '双模式' },
 ])
 
 const plannedModules = [
-  { icon: '听', title: '精听训练', desc: '逐句听写、复述、变速播放；本地导入音视频', tag: '下一批' },
-  { icon: '读', title: '阅读导入', desc: 'PDF / EPUB / 网页文本，划词查词、生词入库', tag: '下一批' },
-  { icon: '音', title: '发音评分', desc: '本地 Python 服务做音素级评分；Pages 下降级', tag: '本地增强' },
-  { icon: '写', title: '写作训练', desc: '作文模板、语法检查、AI 批改开关', tag: '可插拔' },
-  { icon: '译', title: '翻译训练', desc: '句子翻译、对照复盘、表达替换', tag: '规划中' },
-  { icon: '考', title: '模考中心', desc: '计时、答题卡、客观题判分、错题复盘', tag: '规划中' },
+  { icon: '档', title: 'PDF / EPUB 导入', desc: '用 pdf.js 直接读本地文件，省掉复制粘贴这一步', tag: '可插拔' },
+  { icon: '根', title: '词根词缀', desc: '按构词法串词，配合词库的 category 字段做聚类', tag: '规划中' },
+  { icon: '音', title: '音素级评分', desc: '本地 Python 强制对齐服务，替代浏览器识别的粗评', tag: '本地增强' },
+  { icon: '出', title: '导出 Anki / CSV', desc: '把错词本和学习记录导出到其他复习工具', tag: '规划中' },
+  { icon: '批', title: '作文批改', desc: '接大模型评分；默认关闭，避免作文外发', tag: '需授权' },
 ]
 
 const sources = [
@@ -28,9 +33,11 @@ const sources = [
   { name: 'KyleBing/english-vocabulary', type: '补充词库', license: 'BSD-3-Clause', status: '已接入' },
   { name: 'ts-fsrs', type: '复习算法', license: 'MIT', status: '已接入' },
   { name: 'Apache ECharts', type: '图表组件', license: 'Apache-2.0', status: '已接入' },
+  { name: 'Web Speech API', type: '朗读与识别', license: '浏览器内置', status: '已接入' },
+  { name: 'MediaRecorder API', type: '录音回放', license: '浏览器内置', status: '已接入' },
   { name: 'CETPath', type: '本地优先架构', license: 'MIT', status: '参考' },
   { name: 'Qwerty Learner / TypeWords', type: '打字与错词交互', license: 'GPL-3.0', status: '只参考交互' },
-  { name: 'OpenPronounce / pronounce-assess', type: '发音评分', license: 'MIT', status: '待接入' },
+  { name: 'OpenPronounce / pronounce-assess', type: '音素级评分', license: 'MIT', status: '待接入' },
   { name: 'mozilla/pdf.js', type: 'PDF 阅读', license: 'Apache-2.0', status: '待接入' },
 ]
 </script>
@@ -42,14 +49,14 @@ const sources = [
         <div class="eyebrow">PLATFORM MAP</div>
         <h2>从一个背词工具，扩成四六级综合学习台</h2>
         <p>
-          先把“词库 → 记忆 → 训练 → 统计”跑通，再接入精听、阅读、发音、写作和模考。
+          词库 → 记忆 → 技能训练 → 模考 → 统计，这条链路已经跑通。
           每个 GitHub 项目按数据、算法、组件、服务、参考实现分层整合，不直接堆仓库。
         </p>
       </div>
       <div class="roadmap-stats">
-        <div><strong>7</strong><span>已上线模块</span></div>
-        <div><strong>6</strong><span>规划模块</span></div>
-        <div><strong>8</strong><span>资源接入点</span></div>
+        <div><strong>13</strong><span>已上线模块</span></div>
+        <div><strong>5</strong><span>规划模块</span></div>
+        <div><strong>10</strong><span>资源接入点</span></div>
       </div>
     </section>
 
@@ -76,7 +83,7 @@ const sources = [
     <section>
       <div class="section-head">
         <div>
-          <h3 class="panel-title">下一批模块</h3>
+          <h3 class="panel-title">后续规划</h3>
           <p class="panel-sub">按依赖顺序接入，不先做空壳页面。</p>
         </div>
       </div>

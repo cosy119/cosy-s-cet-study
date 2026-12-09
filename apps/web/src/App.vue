@@ -17,11 +17,22 @@ const navGroups = [
     ],
   },
   {
-    label: '训练',
+    label: '技能训练',
     items: [
       { path: '/typing', label: '打字听写', icon: '打' },
-      { path: '/review', label: '错词本', icon: '错' },
+      { path: '/listening', label: '精听训练', icon: '听' },
+      { path: '/reading', label: '阅读精读', icon: '读' },
+      { path: '/translation', label: '翻译训练', icon: '译' },
+      { path: '/writing', label: '写作训练', icon: '写' },
+      { path: '/pronounce', label: '发音跟读', icon: '音' },
+    ],
+  },
+  {
+    label: '考试',
+    items: [
+      { path: '/exam', label: '模考中心', icon: '考' },
       { path: '/questions', label: '本地题库', icon: '题' },
+      { path: '/review', label: '错词本', icon: '错' },
     ],
   },
   {

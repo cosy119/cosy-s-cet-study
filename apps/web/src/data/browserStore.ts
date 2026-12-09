@@ -166,6 +166,53 @@ export function createBrowserStore(): StudyStore {
       })
     },
 
+    async recordWord(word: string, result: ReviewResult) {
+      await ensureInit()
+      const row = await db.words.where('word').equals(word.toLowerCase()).first()
+      if (!row) throw new Error(`词库里找不到「${word}」`)
+      const existing = await db.progress.get(row.id)
+      const now = new Date()
+      const scheduled = applyReview(existing, result, now)
+
+      let correctCount = existing?.correctCount ?? 0
+      let wrongCount = existing?.wrongCount ?? 0
+      let streak = existing?.streak ?? 0
+
+      if (result === 'KNOW') {
+        correctCount += 1
+        streak += 1
+      } else if (result === 'FUZZY') {
+        correctCount += 1
+        streak = 0
+      } else {
+        wrongCount += 1
+        streak = 0
+      }
+
+      await db.transaction('rw', db.progress, db.logs, async () => {
+        await db.progress.put({
+          wordId: row.id,
+          status: scheduled.status,
+          correctCount,
+          wrongCount,
+          streak,
+          ease: existing?.ease ?? 2.5,
+          interval: scheduled.card.scheduled_days,
+          dueAt: scheduled.card.due.toISOString(),
+          stability: scheduled.card.stability,
+          difficulty: scheduled.card.difficulty,
+          reps: scheduled.card.reps,
+          lapses: scheduled.card.lapses,
+          fsrsState: scheduled.state,
+          lastReview: now.toISOString(),
+          scheduledDays: scheduled.card.scheduled_days,
+          learningSteps: scheduled.card.learning_steps,
+          updatedAt: now.toISOString(),
+        })
+        await db.logs.add({ wordId: row.id, result, reviewedAt: now.toISOString() })
+      })
+    },
+
     async stats() {
       await ensureInit()
       const [total, progress, logs, words] = await Promise.all([

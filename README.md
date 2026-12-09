@@ -51,13 +51,51 @@ Windows 下只需要一个 `start.bat`，双击即可。它会自动检查环境
 
 ## 功能
 
-- 词库选择：CET4 / CET6
-- 背词卡：认识 / 模糊 / 不认识
-- 简化 SM-2 复习计划
-- 错词本与掌握度统计
-- 自制示例题库（无版权真题）
-- 浏览器语音朗读
-- JSON 备份导入/导出
+13 个已上线模块，按「学习 → 技能训练 → 考试 → 数据」四组组织。
+
+### 学习
+
+| 模块 | 说明 |
+|---|---|
+| 总览 | 今日目标环形进度、4 张指标卡、14 天趋势图、结果分布、词库分类 |
+| 学习路径 | 模块地图 + GitHub 资源接入清单（含许可证与接入状态） |
+| 背词卡 | 翻面回忆，认识 / 模糊 / 不认识三档，键盘 空格/R/1/2/3 |
+| 词库浏览 | 搜索 7599 词，按 CET4 / CET6、掌握状态筛选，分页 + 发音 + 来源标注 |
+
+### 技能训练
+
+| 模块 | 说明 | 依赖 |
+|---|---|---|
+| 打字听写 | 看词打字 / 听音拼写，Enter 检查，拼错自动进错词本 | SpeechSynthesis |
+| 精听训练 | 逐句听写，0.6x / 0.8x / 1x 变速，逐词 LCS 比对命中率 | SpeechSynthesis |
+| 阅读精读 | 粘贴任意英文，按 7599 词词库标注生词 / 未收录 / 基础词，点词入库 | 本地词库索引 |
+| 翻译训练 | 中译英（逐词对齐 + 关键词覆盖）/ 英译中（关键词覆盖），记录本地历史 | 词库例句 |
+| 写作训练 | 议论文 / 图表 / 书信三类骨架 + 14 条句型库 + 六项实时自查 | 词库拼写校验 |
+| 发音跟读 | 标准音朗读、MediaRecorder 录音回放、语音识别逐词评分；不支持时降级自评 | Web Speech + MediaRecorder |
+
+### 考试
+
+| 模块 | 说明 |
+|---|---|
+| 模考中心 | 从 7599 词自动组卷（词义选择 / 拼写填空 / 听音写词），计时、答题卡、交卷判分、错题自动入库 |
+| 本地题库 | 自制 5 道示例题，客观题自动判分 |
+| 错词本 | 按错误次数排序，卡片式复习 |
+
+### 数据
+
+| 模块 | 说明 |
+|---|---|
+| 学习统计 | 4 指标卡、14 天堆叠柱状图、结果饼图、掌握进度、分类图、当前建议 |
+| 设置与备份 | 数据模式、JSON 备份导入导出、数据来源许可证表 |
+
+### 技术要点
+
+- **复习算法**：`ts-fsrs@5.4.2`（MIT）FSRS，前后端同构实现（`apps/web/src/data/srs.ts`、`apps/api/src/srs.ts`）
+- **图表**：Apache ECharts 6 按需引入（Bar / Line / Pie + CanvasRenderer），`BaseChart.vue` 统一封装
+- **双模式存储**：`StudyStore` 接口 + `ApiStore` / `BrowserStore`，页面代码不感知模式
+- **词典索引**：`loadDict()` 直读 `public/data/seed.json`，模块级缓存，供阅读标注、自动组卷、语料抽取使用
+- **按词回写**：`recordWord(word, result)` 解决 seed id 与 SQLite 自增 id 不同源的问题
+- **代码分割**：路由按需加载 + vendor 手动分包（vue / element-plus / echarts / vendor）
 
 ## 数据规模（当前验证结果）
 
@@ -94,8 +132,11 @@ cet-study/
 │  └─ src/index.ts
 ├─ apps/web/                 # Vue3 前端
 │  ├─ src/data/              # StudyStore / ApiStore / BrowserStore
+│  │                        # srs.ts(FSRS) stats.ts dict.ts text.ts speech.ts
+│  ├─ src/components/        # BaseChart(ECharts 封装)
+│  ├─ src/styles/            # theme.css 设计 token
 │  ├─ src/stores/            # Pinia
-│  └─ src/views/             # 页面
+│  └─ src/views/             # 15 个页面
 ├─ scripts/                  # 导入、导出、冒烟测试
 ├─ data/sources/             # 词库缓存（gitignore，不提交）
 ├─ public/data/seed.json     # Pages 静态数据快照（提交）
@@ -113,14 +154,34 @@ cet-study/
 已实际执行并通过：
 
 ```text
-npm run db:push        -> SQLite 表创建成功
-npm run db:seed        -> 写入 7599 个单词、5 道示例题
-npm run export:seed    -> seed.json 5.14 MB
 npm audit              -> found 0 vulnerabilities
 npm run typecheck      -> 前后端类型检查通过
-npm run build          -> 本地版构建通过
+npm run build          -> 本地版构建通过（vendor 分包，无 chunk 警告）
 npm run build:pages    -> Pages 版构建通过，dist/data/seed.json 存在
-SMOKE_API=1 npm run smoke -> 7 项检查全部 PASS
-API 实测：health/meta/words/review/questions/stats/progress/exams 均 200
-Vite 实测：localhost:5173 页面 200，/api/health 代理 200，/data/seed.json 200
+
+# 真实运行时验证（Chrome DevTools Protocol，非静态推断）
+15 个路由控制台零错误                          -> 15/15
+13 项交互用例（含点击/输入/提交）零错误          -> 13/13
+  总览 / 学习路径 / 精听 / 阅读标注 / 模考组卷 /
+  模考答题 / 写作自查 / 翻译对照 / 发音 / 统计 /
+  模考交卷判分 / 精听逐词比对 / 词库分页
+移动端 390px 全部 15 个路由无横向溢出            -> 15/15
+
+# 数据写入实测
+API 模式：POST /api/progress {word,result} -> 200，SQLite learned 0 → 24
+Pages 模式：IndexedDB cet-study v10，words 7599 / progress 84 / logs 84
+
+# 界面截图
+.tmp-shots/*.png（临时验证产物，已 gitignore）
+```
+
+构建产物体积（gzip）：
+
+```text
+element-plus  815 kB -> 256 kB
+echarts       558 kB -> 191 kB
+vendor        258 kB ->  89 kB
+vue           116 kB ->  45 kB
+index          20 kB ->   8 kB
+各页面 chunk  2-13 kB（按需加载）
 ```
