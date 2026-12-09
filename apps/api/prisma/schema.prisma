@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Word {
+  id        Int            @id @default(autoincrement())
+  word      String         @unique
+  phonetic  String?
+  definition String
+  category  String?
+  cefr      String?
+  frequency Int            @default(0)
+  score     Float          @default(0)
+  academic  Boolean        @default(false)
+  advanced  Boolean        @default(false)
+  source    String
+  license   String
+  sourceUrl String?
+  createdAt DateTime       @default(now())
+  meanings  WordMeaning[]
+  examples  WordExample[]
+  tags      WordTag[]
+  progress  UserProgress?
+  logs      ReviewLog[]
+}
+
+model WordMeaning {
+  id       Int    @id @default(autoincrement())
+  wordId   Int
+  pos      String?
+  text     String
+  word     Word   @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@index([wordId])
+}
+
+model WordExample {
+  id       Int     @id @default(autoincrement())
+  wordId   Int
+  en       String
+  zh       String?
+  source   String?
+  word     Word    @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@index([wordId])
+}
+
+model WordTag {
+  id     Int    @id @default(autoincrement())
+  wordId Int
+  tag    String
+  word   Word   @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@unique([wordId, tag])
+  @@index([tag])
+}
+
+model UserProgress {
+  id           Int      @id @default(autoincrement())
+  wordId       Int      @unique
+  status       String   @default("NEW")
+  correctCount Int      @default(0)
+  wrongCount   Int      @default(0)
+  streak       Int      @default(0)
+  ease         Float    @default(2.5)
+  interval     Int      @default(0)
+  dueAt        DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  word         Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+}
+
+model ReviewLog {
+  id         Int      @id @default(autoincrement())
+  wordId     Int
+  result     String
+  reviewedAt DateTime @default(now())
+  word       Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@index([wordId])
+  @@index([reviewedAt])
+}
+
+model Question {
+  id          Int      @id @default(autoincrement())
+  type        String   @default("SINGLE")
+  stem        String
+  optionsJson String
+  answer      String
+  explanation String?
+  source      String?
+  createdAt   DateTime @default(now())
+}
+
+model ExamRecord {
+  id          Int      @id @default(autoincrement())
+  score       Int
+  total       Int
+  answersJson String
+  createdAt   DateTime @default(now())
+}
+
+model DataSource {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  url        String
+  license    String
+  importedAt DateTime @default(now())
+  count      Int      @default(0)
+}

@@ -1,0 +1,34 @@
+{
+  "name": "cet-study",
+  "version": "0.1.0",
+  "private": true,
+  "description": "个人四六级学习平台：本地 Fastify + SQLite，GitHub Pages 纯前端双模式",
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "postinstall": "npm run prisma:generate -w apps/api",
+    "dev": "concurrently -k -n API,WEB -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "build:pages": "cross-env VITE_STORAGE=browser npm run build:pages -w apps/web",
+    "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
+    "db:push": "npm run db:push -w apps/api",
+    "db:seed": "tsx scripts/import-words.ts",
+    "export:seed": "tsx scripts/export-seed.ts",
+    "smoke": "tsx scripts/smoke-test.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  },
+  "overrides": {
+    "deepmerge-ts": "8.0.2",
+    "effect": "3.22.6",
+    "minimatch": "11.0.12"
+  }
+}

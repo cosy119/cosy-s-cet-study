@@ -1,0 +1,257 @@
+import Fastify from 'fastify'
+import { PrismaClient, type Word, type WordMeaning, type WordExample, type WordTag } from '@prisma/client'
+
+const prisma = new PrismaClient()
+const app = Fastify({ logger: true })
+
+type WordWithRelations = Word & {
+  meanings: WordMeaning[]
+  examples: WordExample[]
+  tags: WordTag[]
+}
+
+type WordDTO = {
+  id: number
+  word: string
+  phonetic: string | null
+  definition: string
+  category: string | null
+  cefr: string | null
+  frequency: number
+  score: number
+  academic: boolean
+  advanced: boolean
+  source: string
+  license: string
+  sourceUrl: string | null
+  tags: string[]
+  meanings: { pos: string | null; text: string }[]
+  examples: { en: string; zh: string | null; source: string | null }[]
+}
+
+function toDTO(w: WordWithRelations): WordDTO {
+  return {
+    id: w.id,
+    word: w.word,
+    phonetic: w.phonetic,
+    definition: w.definition,
+    category: w.category,
+    cefr: w.cefr,
+    frequency: w.frequency,
+    score: w.score,
+    academic: w.academic,
+    advanced: w.advanced,
+    source: w.source,
+    license: w.license,
+    sourceUrl: w.sourceUrl,
+    tags: w.tags.map((t) => t.tag),
+    meanings: w.meanings.map((m) => ({ pos: m.pos, text: m.text })),
+    examples: w.examples.map((e) => ({ en: e.en, zh: e.zh, source: e.source })),
+  }
+}
+
+const include = { meanings: true, examples: true, tags: true } as const
+
+app.get('/api/health', async () => ({ ok: true, mode: 'api', time: new Date().toISOString() }))
+
+app.get('/api/meta', async () => {
+  const [words, learned, questions, sources] = await Promise.all([
+    prisma.word.count(),
+    prisma.userProgress.count(),
+    prisma.question.count(),
+    prisma.dataSource.findMany({ orderBy: { importedAt: 'desc' } }),
+  ])
+  return { words, learned, questions, sources }
+})
+
+app.get<{ Querystring: { level?: string; status?: string; q?: string; limit?: string; offset?: string } }>(
+  '/api/words',
+  async (request) => {
+    const { level, status, q, limit = '20', offset = '0' } = request.query
+    const where: Record<string, unknown> = {}
+
+    if (level) where.tags = { some: { tag: level.toUpperCase() } }
+    if (status) where.progress = { status }
+    if (q) {
+      where.OR = [
+        { word: { contains: q } },
+        { definition: { contains: q } },
+      ]
+    }
+
+    const take = Math.min(Number(limit) || 20, 200)
+    const skip = Math.max(Number(offset) || 0, 0)
+
+    const [total, rows] = await Promise.all([
+      prisma.word.count({ where }),
+      prisma.word.findMany({
+        where,
+        include,
+        orderBy: [{ frequency: 'desc' }, { id: 'asc' }],
+        take,
+        skip,
+      }),
+    ])
+
+    return { total, items: rows.map(toDTO) }
+  },
+)
+
+app.get<{ Params: { id: string } }>('/api/words/:id', async (request, reply) => {
+  const id = Number(request.params.id)
+  const row = await prisma.word.findUnique({ where: { id }, include })
+  if (!row) return reply.code(404).send({ error: 'word not found' })
+  return toDTO(row)
+})
+
+app.get<{ Querystring: { limit?: string } }>('/api/review', async (request) => {
+  const take = Math.min(Number(request.query.limit) || 20, 100)
+  const rows = await prisma.word.findMany({
+    where: {
+      OR: [
+        { progress: { dueAt: { lte: new Date() } } },
+        { progress: { is: null } },
+      ],
+    },
+    include,
+    orderBy: [{ frequency: 'desc' }],
+    take,
+  })
+  return { items: rows.map(toDTO) }
+})
+
+app.get<{ Querystring: { limit?: string } }>('/api/wrong', async (request) => {
+  const take = Math.min(Number(request.query.limit) || 50, 200)
+  const rows = await prisma.word.findMany({
+    where: { progress: { wrongCount: { gt: 0 } } },
+    include,
+    orderBy: { progress: { wrongCount: 'desc' } },
+    take,
+  })
+  return { items: rows.map(toDTO) }
+})
+
+app.post<{ Params: { id: string }; Body: { result?: string } }>(
+  '/api/progress/:id',
+  async (request, reply) => {
+    const wordId = Number(request.params.id)
+    const result = request.body?.result
+    if (!['KNOW', 'FUZZY', 'UNKNOWN'].includes(result ?? '')) {
+      return reply.code(400).send({ error: 'result must be KNOW | FUZZY | UNKNOWN' })
+    }
+
+    const word = await prisma.word.findUnique({ where: { id: wordId } })
+    if (!word) return reply.code(404).send({ error: 'word not found' })
+
+    const existing = await prisma.userProgress.findUnique({ where: { wordId } })
+    const base = existing ?? {
+      status: 'NEW',
+      correctCount: 0,
+      wrongCount: 0,
+      streak: 0,
+      ease: 2.5,
+      interval: 0,
+      dueAt: new Date(),
+    }
+
+    let { status, correctCount, wrongCount, streak, ease, interval } = base
+    const now = new Date()
+
+    if (result === 'KNOW') {
+      correctCount += 1
+      streak += 1
+      interval = interval === 0 ? 1 : Math.max(1, Math.round(interval * ease))
+      ease = Math.min(3.0, ease + 0.1)
+      status = streak >= 3 ? 'MASTERED' : 'LEARNING'
+    } else if (result === 'FUZZY') {
+      correctCount += 1
+      streak = 0
+      interval = 1
+      status = 'LEARNING'
+    } else {
+      wrongCount += 1
+      streak = 0
+      interval = 0
+      ease = Math.max(1.3, ease - 0.2)
+      status = 'LEARNING'
+    }
+
+    const dueAt = new Date(now.getTime() + interval * 24 * 60 * 60 * 1000)
+
+    const progress = await prisma.userProgress.upsert({
+      where: { wordId },
+      create: { wordId, status, correctCount, wrongCount, streak, ease, interval, dueAt },
+      update: { status, correctCount, wrongCount, streak, ease, interval, dueAt },
+    })
+
+    await prisma.reviewLog.create({ data: { wordId, result: result as string } })
+
+    return { ok: true, progress }
+  },
+)
+
+app.get('/api/stats', async () => {
+  const [total, groups, logs] = await Promise.all([
+    prisma.word.count(),
+    prisma.userProgress.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.reviewLog.findMany({ select: { result: true } }),
+  ])
+
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  const todayReviews = await prisma.reviewLog.count({ where: { reviewedAt: { gte: start } } })
+
+  const known = logs.filter((l) => l.result === 'KNOW').length
+  const accuracy = logs.length ? Math.round((known / logs.length) * 100) : 0
+
+  const byStatus: Record<string, number> = {}
+  for (const g of groups) byStatus[g.status] = g._count._all
+
+  return {
+    total,
+    newCount: byStatus.NEW ?? 0,
+    learning: byStatus.LEARNING ?? 0,
+    mastered: byStatus.MASTERED ?? 0,
+    todayReviews,
+    accuracy,
+  }
+})
+
+app.get('/api/questions', async () => {
+  const rows = await prisma.question.findMany({ orderBy: { id: 'asc' } })
+  return {
+    items: rows.map((q) => ({
+      id: q.id,
+      type: q.type,
+      stem: q.stem,
+      options: JSON.parse(q.optionsJson) as string[],
+      answer: q.answer,
+    })),
+  }
+})
+
+app.post<{ Body: { answers?: { questionId: number; answer: string }[] } }>(
+  '/api/exams',
+  async (request) => {
+    const answers = request.body?.answers ?? []
+    const questions = await prisma.question.findMany()
+    const map = new Map(questions.map((q) => [q.id, q.answer]))
+    let score = 0
+    for (const a of answers) {
+      if (map.get(a.questionId) === a.answer) score += 1
+    }
+
+    await prisma.examRecord.create({
+      data: { score, total: questions.length, answersJson: JSON.stringify(answers) },
+    })
+
+    return { score, total: questions.length }
+  },
+)
+
+const port = Number(process.env.PORT) || 3000
+
+app.listen({ port, host: '127.0.0.1' }).catch((err) => {
+  app.log.error(err)
+  process.exit(1)
+})
