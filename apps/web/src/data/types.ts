@@ -29,6 +29,33 @@ export type Progress = {
   interval: number
   dueAt: string
   updatedAt?: string
+  stability?: number
+  difficulty?: number
+  reps?: number
+  lapses?: number
+  fsrsState?: string
+  lastReview?: string | null
+  scheduledDays?: number
+  learningSteps?: number
+}
+
+export type DailyStat = {
+  date: string
+  reviews: number
+  known: number
+  fuzzy: number
+  unknown: number
+}
+
+export type ResultMix = {
+  KNOW: number
+  FUZZY: number
+  UNKNOWN: number
+}
+
+export type CategoryStat = {
+  name: string
+  count: number
 }
 
 export type Stats = {
@@ -38,6 +65,11 @@ export type Stats = {
   mastered: number
   todayReviews: number
   accuracy: number
+  dueToday: number
+  streakDays: number
+  daily: DailyStat[]
+  resultMix: ResultMix
+  categories: CategoryStat[]
 }
 
 export type Question = {

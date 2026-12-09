@@ -35,6 +35,20 @@ npm run build:pages         # Pages 静态版构建
 
 启动后打开：<http://localhost:5173/>
 
+## Windows 双击脚本
+
+Windows 下只需要一个 `start.bat`，双击即可。它会自动检查环境：缺依赖就安装，缺数据库就建库并导入词库，然后同时启动 API(3000) 和 Web(5173)。关掉窗口即停止服务。
+
+| 用法 | 作用 |
+|---|---|
+| 双击 `start.bat` | 日常启动；首次运行会自动完成安装、建库、导入 |
+| `start.bat reset` | 重建 SQLite 词库并重新导出 `seed.json`（**会清空学习记录**） |
+| `start.bat build` | 构建 GitHub Pages 静态版到 `apps\web\dist` |
+| `start.bat stop` | 停止占用 3000/5173 端口的本地服务 |
+| `start.bat help` | 查看用法 |
+
+> 脚本文件名和内容刻意用 ASCII，避免 Windows cmd 中文文件名/编码问题。
+
 ## 功能
 
 - 词库选择：CET4 / CET6
@@ -74,6 +88,7 @@ npm run build:pages         # Pages 静态版构建
 
 ```text
 cet-study/
+├─ start.bat                 # 一键本地启动 / 重建数据 / 构建 Pages / 停止服务
 ├─ apps/api/                 # Fastify + Prisma + SQLite
 │  ├─ prisma/schema.prisma
 │  └─ src/index.ts

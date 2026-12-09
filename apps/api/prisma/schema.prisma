@@ -61,17 +61,27 @@ model WordTag {
 }
 
 model UserProgress {
-  id           Int      @id @default(autoincrement())
-  wordId       Int      @unique
-  status       String   @default("NEW")
-  correctCount Int      @default(0)
-  wrongCount   Int      @default(0)
-  streak       Int      @default(0)
-  ease         Float    @default(2.5)
-  interval     Int      @default(0)
-  dueAt        DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  word         Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  id            Int       @id @default(autoincrement())
+  wordId        Int       @unique
+  status        String    @default("NEW")
+  correctCount  Int       @default(0)
+  wrongCount    Int       @default(0)
+  streak        Int       @default(0)
+  ease          Float     @default(2.5)
+  interval      Int       @default(0)
+  stability     Float     @default(0)
+  difficulty    Float     @default(0)
+  reps          Int       @default(0)
+  lapses        Int       @default(0)
+  fsrsState     String    @default("New")
+  lastReview    DateTime?
+  scheduledDays Int       @default(0)
+  learningSteps Int       @default(0)
+  dueAt         DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  word          Word      @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@index([dueAt])
 }
 
 model ReviewLog {

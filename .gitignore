@@ -14,3 +14,7 @@ data/sources/*.json
 
 # 根目录临时下载文件
 *.tmp.json
+
+# 本地验证用的临时文件与无头浏览器配置目录
+.tmp-*
+*.local.md

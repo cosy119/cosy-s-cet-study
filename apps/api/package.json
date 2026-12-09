@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@prisma/client": "^6.2.1",
-    "fastify": "^5.2.1"
+    "fastify": "^5.2.1",
+    "ts-fsrs": "^5.4.2"
   },
   "devDependencies": {
     "prisma": "^6.2.1",

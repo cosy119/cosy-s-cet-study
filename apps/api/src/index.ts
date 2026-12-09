@@ -1,5 +1,7 @@
 import Fastify from 'fastify'
 import { PrismaClient, type Word, type WordMeaning, type WordExample, type WordTag } from '@prisma/client'
+import { applyReview } from './srs'
+import { buildCategoryStats, buildDaily, buildResultMix, computeStreak, endOfToday } from './stats'
 
 const prisma = new PrismaClient()
 const app = Fastify({ logger: true })
@@ -144,44 +146,46 @@ app.post<{ Params: { id: string }; Body: { result?: string } }>(
     if (!word) return reply.code(404).send({ error: 'word not found' })
 
     const existing = await prisma.userProgress.findUnique({ where: { wordId } })
-    const base = existing ?? {
-      status: 'NEW',
-      correctCount: 0,
-      wrongCount: 0,
-      streak: 0,
-      ease: 2.5,
-      interval: 0,
-      dueAt: new Date(),
-    }
-
-    let { status, correctCount, wrongCount, streak, ease, interval } = base
     const now = new Date()
+    const scheduled = applyReview(existing, result as string, now)
+
+    let correctCount = existing?.correctCount ?? 0
+    let wrongCount = existing?.wrongCount ?? 0
+    let streak = existing?.streak ?? 0
 
     if (result === 'KNOW') {
       correctCount += 1
       streak += 1
-      interval = interval === 0 ? 1 : Math.max(1, Math.round(interval * ease))
-      ease = Math.min(3.0, ease + 0.1)
-      status = streak >= 3 ? 'MASTERED' : 'LEARNING'
     } else if (result === 'FUZZY') {
       correctCount += 1
       streak = 0
-      interval = 1
-      status = 'LEARNING'
     } else {
       wrongCount += 1
       streak = 0
-      interval = 0
-      ease = Math.max(1.3, ease - 0.2)
-      status = 'LEARNING'
     }
 
-    const dueAt = new Date(now.getTime() + interval * 24 * 60 * 60 * 1000)
+    const values = {
+      status: scheduled.status,
+      correctCount,
+      wrongCount,
+      streak,
+      ease: existing?.ease ?? 2.5,
+      interval: scheduled.card.scheduled_days,
+      stability: scheduled.card.stability,
+      difficulty: scheduled.card.difficulty,
+      reps: scheduled.card.reps,
+      lapses: scheduled.card.lapses,
+      fsrsState: scheduled.state,
+      lastReview: now,
+      scheduledDays: scheduled.card.scheduled_days,
+      learningSteps: scheduled.card.learning_steps,
+      dueAt: scheduled.card.due,
+    }
 
     const progress = await prisma.userProgress.upsert({
       where: { wordId },
-      create: { wordId, status, correctCount, wrongCount, streak, ease, interval, dueAt },
-      update: { status, correctCount, wrongCount, streak, ease, interval, dueAt },
+      create: { wordId, ...values },
+      update: values,
     })
 
     await prisma.reviewLog.create({ data: { wordId, result: result as string } })
@@ -191,29 +195,42 @@ app.post<{ Params: { id: string }; Body: { result?: string } }>(
 )
 
 app.get('/api/stats', async () => {
-  const [total, groups, logs] = await Promise.all([
+  const [total, learned, groups, logs, dueToday, categories] = await Promise.all([
     prisma.word.count(),
+    prisma.userProgress.count(),
     prisma.userProgress.groupBy({ by: ['status'], _count: { _all: true } }),
-    prisma.reviewLog.findMany({ select: { result: true } }),
+    prisma.reviewLog.findMany({ select: { result: true, reviewedAt: true } }),
+    prisma.userProgress.count({ where: { dueAt: { lte: endOfToday() } } }),
+    prisma.word.groupBy({ by: ['category'], _count: { _all: true } }),
   ])
 
   const start = new Date()
   start.setHours(0, 0, 0, 0)
   const todayReviews = await prisma.reviewLog.count({ where: { reviewedAt: { gte: start } } })
 
-  const known = logs.filter((l) => l.result === 'KNOW').length
-  const accuracy = logs.length ? Math.round((known / logs.length) * 100) : 0
+  const resultMix = buildResultMix(logs)
+  const accuracy = logs.length ? Math.round((resultMix.KNOW / logs.length) * 100) : 0
 
   const byStatus: Record<string, number> = {}
   for (const g of groups) byStatus[g.status] = g._count._all
 
+  const categoryRows = categories.map((row) => ({
+    category: row.category,
+    count: row._count._all,
+  }))
+
   return {
     total,
-    newCount: byStatus.NEW ?? 0,
+    newCount: Math.max(0, total - learned),
     learning: byStatus.LEARNING ?? 0,
     mastered: byStatus.MASTERED ?? 0,
     todayReviews,
     accuracy,
+    dueToday,
+    streakDays: computeStreak(logs),
+    daily: buildDaily(logs),
+    resultMix,
+    categories: buildCategoryStats(categoryRows),
   }
 })
 

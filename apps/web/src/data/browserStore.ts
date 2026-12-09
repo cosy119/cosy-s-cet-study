@@ -1,5 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { Meta, QueryWords, Question, ReviewResult, SeedFile, Stats, StudyStore, Word } from './types'
+import { applyReview } from './srs'
+import { buildCategoryStats, buildDaily, buildResultMix, computeStreak, dateKey, endOfToday } from './stats'
 
 type LogRow = { id?: number; wordId: number; result: ReviewResult | string; reviewedAt: string }
 type SettingRow = { key: string; value: unknown }
@@ -46,10 +48,6 @@ async function ensureInit(): Promise<void> {
     })()
   }
   return initPromise
-}
-
-function dayKey(iso: string): string {
-  return iso.slice(0, 10)
 }
 
 export function createBrowserStore(): StudyStore {
@@ -126,72 +124,72 @@ export function createBrowserStore(): StudyStore {
     async record(wordId: number, result: ReviewResult) {
       await ensureInit()
       const existing = await db.progress.get(wordId)
-      const base = existing ?? {
-        wordId,
-        status: 'NEW',
-        correctCount: 0,
-        wrongCount: 0,
-        streak: 0,
-        ease: 2.5,
-        interval: 0,
-        dueAt: new Date().toISOString(),
-      }
+      const now = new Date()
+      const scheduled = applyReview(existing, result, now)
 
-      let { status, correctCount, wrongCount, streak, ease, interval } = base
+      let correctCount = existing?.correctCount ?? 0
+      let wrongCount = existing?.wrongCount ?? 0
+      let streak = existing?.streak ?? 0
 
       if (result === 'KNOW') {
         correctCount += 1
         streak += 1
-        interval = interval === 0 ? 1 : Math.max(1, Math.round(interval * ease))
-        ease = Math.min(3, ease + 0.1)
-        status = streak >= 3 ? 'MASTERED' : 'LEARNING'
       } else if (result === 'FUZZY') {
         correctCount += 1
         streak = 0
-        interval = 1
-        status = 'LEARNING'
       } else {
         wrongCount += 1
         streak = 0
-        interval = 0
-        ease = Math.max(1.3, ease - 0.2)
-        status = 'LEARNING'
       }
-
-      const dueAt = new Date(Date.now() + interval * 24 * 60 * 60 * 1000).toISOString()
 
       await db.transaction('rw', db.progress, db.logs, async () => {
         await db.progress.put({
           wordId,
-          status,
+          status: scheduled.status,
           correctCount,
           wrongCount,
           streak,
-          ease,
-          interval,
-          dueAt,
-          updatedAt: new Date().toISOString(),
+          ease: existing?.ease ?? 2.5,
+          interval: scheduled.card.scheduled_days,
+          dueAt: scheduled.card.due.toISOString(),
+          stability: scheduled.card.stability,
+          difficulty: scheduled.card.difficulty,
+          reps: scheduled.card.reps,
+          lapses: scheduled.card.lapses,
+          fsrsState: scheduled.state,
+          lastReview: now.toISOString(),
+          scheduledDays: scheduled.card.scheduled_days,
+          learningSteps: scheduled.card.learning_steps,
+          updatedAt: now.toISOString(),
         })
-        await db.logs.add({ wordId, result, reviewedAt: new Date().toISOString() })
+        await db.logs.add({ wordId, result, reviewedAt: now.toISOString() })
       })
     },
 
     async stats() {
       await ensureInit()
-      const [total, progress, logs] = await Promise.all([
+      const [total, progress, logs, words] = await Promise.all([
         db.words.count(),
         db.progress.toArray(),
         db.logs.toArray(),
+        db.words.toArray(),
       ])
-      const today = dayKey(new Date().toISOString())
-      const known = logs.filter((l) => l.result === 'KNOW').length
+      const today = dateKey(new Date())
+      const resultMix = buildResultMix(logs)
+      const learned = progress.length
+
       return {
         total,
-        newCount: progress.filter((p) => p.status === 'NEW').length,
+        newCount: Math.max(0, total - learned),
         learning: progress.filter((p) => p.status === 'LEARNING').length,
         mastered: progress.filter((p) => p.status === 'MASTERED').length,
-        todayReviews: logs.filter((l) => dayKey(l.reviewedAt) === today).length,
-        accuracy: logs.length ? Math.round((known / logs.length) * 100) : 0,
+        todayReviews: logs.filter((l) => dateKey(l.reviewedAt) === today).length,
+        accuracy: logs.length ? Math.round((resultMix.KNOW / logs.length) * 100) : 0,
+        dueToday: progress.filter((p) => new Date(p.dueAt) <= endOfToday()).length,
+        streakDays: computeStreak(logs),
+        daily: buildDaily(logs),
+        resultMix,
+        categories: buildCategoryStats(words),
       }
     },
 
