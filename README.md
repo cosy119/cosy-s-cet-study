@@ -66,6 +66,8 @@ npm run build:pages         # Pages 静态版构建
 4. 工作流在 `.github/workflows/deploy.yml`，会自动用 `${{ github.event.repository.name }}` 设置 Vite base。
 5. `apps/web/.env.pages` 里的 `VITE_BASE=/cosy-s-cet-study/` 与仓库名一致；Actions 也会自动用仓库名覆盖。
 
+当前状态：已 `git init`、关联 origin、首次提交 `4222691` 并推送到 `main`。首次部署 workflow run #1 已触发。若 Pages 仍显示 404，请到 Settings → Pages → Build and deployment → Source 选 **GitHub Actions**。
+
 如果手动构建 Pages 版，注意 `apps/web/.env.pages` 中的 `VITE_BASE` 要与你的仓库名一致；Actions 会自动覆盖它。
 
 ## 目录结构
