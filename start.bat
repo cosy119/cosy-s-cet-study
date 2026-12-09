@@ -37,6 +37,7 @@ if errorlevel 1 (
 rem Already running? Do not fight over ports 3000/5173.
 set "ALREADY="
 for /f "tokens=5" %%A in ('netstat -ano ^| findstr /R /C:":5173 .*LISTENING"') do set "ALREADY=1"
+for /f "tokens=5" %%A in ('netstat -ano ^| findstr /R /C:":3000 .*LISTENING"') do set "ALREADY=1"
 if defined ALREADY (
   echo [cet-study] Local services are already running.
   echo   Web: http://localhost:5173/
@@ -117,17 +118,26 @@ goto :done
 :stop
 echo [cet-study] Stopping local API + Web...
 set "FOUND="
-for %%P in (3000 5173) do (
+rem 4174 is the Pages preview server; it holds the same kind of orphan node process.
+for %%P in (3000 4174 5173) do (
   for /f "tokens=5" %%A in ('netstat -ano ^| findstr /R /C:":%%P .*LISTENING"') do (
     echo [stop] Killing PID %%A on port %%P ...
     taskkill /F /T /PID %%A >nul 2>&1
     set "FOUND=1"
   )
 )
+rem Ports can be free while an orphaned npm/cmd/node chain from a previous
+rem session is still alive (Windows does not cascade-kill on shell exit).
+rem Sweep node processes whose command line points at this project.
+for /f %%A in ('powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -like '*cet-study*' } | ForEach-Object { $_.ProcessId }"') do (
+  echo [stop] Killing stray node PID %%A ...
+  taskkill /F /T /PID %%A >nul 2>&1
+  set "FOUND=1"
+)
 if defined FOUND (
   echo [OK] Local services stopped.
 ) else (
-  echo [cet-study] Nothing is listening on 3000/5173.
+  echo [cet-study] Nothing is running for this project.
 )
 goto :done
 
