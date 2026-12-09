@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
 .rate-switch {
   display: inline-flex;
   padding: 4px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: var(--shadow-sm);
@@ -449,7 +449,7 @@ onBeforeUnmount(() => {
   color: var(--brand);
   font-size: 11px;
   font-weight: 700;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid #c7d2fe;
   border-radius: 999px;
   cursor: pointer;
@@ -590,7 +590,7 @@ onBeforeUnmount(() => {
 .reference {
   padding: 14px;
   margin-top: 14px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
 }

@@ -20,3 +20,6 @@ data/backup/
 .tmp-*
 *.local.md
 .verify-shots/
+
+# 临时截图输出
+.shots/

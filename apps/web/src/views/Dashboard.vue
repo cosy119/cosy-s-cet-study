@@ -3,7 +3,9 @@ import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import type { EChartsCoreOption } from 'echarts/core'
 import BaseChart from '../components/BaseChart.vue'
+import SkeletonPage from '../components/SkeletonPage.vue'
 import { useStudyStore } from '../stores/study'
+import { chartPalette } from '../theme'
 
 const study = useStudyStore()
 const router = useRouter()
@@ -30,7 +32,7 @@ const metrics = computed(() => [
   {
     label: '已进入学习',
     value: learned.value.toLocaleString(),
-    note: `其中已掌握 ${stats.value?.mastered ?? 0}`,
+    note: `其中已掌握 ${(stats.value?.mastered ?? 0).toLocaleString()}`,
     color: '#0891b2',
     glow: 'rgba(6, 182, 212, 0.13)',
   },
@@ -52,6 +54,8 @@ const metrics = computed(() => [
 
 const trendOption = computed<EChartsCoreOption>(() => {
   const daily = stats.value?.daily ?? []
+  // chartPalette 内部读 currentTheme，主题切换时这张图会跟着重算
+  const c = chartPalette()
   return {
     grid: { left: 6, right: 10, top: 24, bottom: 4, containLabel: true },
     tooltip: { trigger: 'axis', backgroundColor: '#101828', borderWidth: 0, textStyle: { color: '#fff', fontSize: 11 } },
@@ -59,14 +63,14 @@ const trendOption = computed<EChartsCoreOption>(() => {
       type: 'category',
       data: daily.map((d) => d.date.slice(5)),
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: '#e4e7ec' } },
-      axisLabel: { color: '#98a2b3', fontSize: 10 },
+      axisLine: { lineStyle: { color: c.axis } },
+      axisLabel: { color: c.label, fontSize: 10 },
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
-      splitLine: { lineStyle: { color: '#eef2f6' } },
-      axisLabel: { color: '#98a2b3', fontSize: 10 },
+      splitLine: { lineStyle: { color: c.split } },
+      axisLabel: { color: c.label, fontSize: 10 },
     },
     series: [
       {
@@ -91,6 +95,7 @@ const trendOption = computed<EChartsCoreOption>(() => {
 })
 
 const resultOption = computed<EChartsCoreOption>(() => {
+  const c = chartPalette()
   const mix = stats.value?.resultMix ?? { KNOW: 0, FUZZY: 0, UNKNOWN: 0 }
   const total = mix.KNOW + mix.FUZZY + mix.UNKNOWN
   return {
@@ -113,44 +118,45 @@ const resultOption = computed<EChartsCoreOption>(() => {
           show: total === 0,
           position: 'center',
           formatter: '暂无记录',
-          color: '#98a2b3',
+          color: c.label,
           fontSize: 11,
         },
         labelLine: { show: false },
-        itemStyle: { borderColor: '#fff', borderWidth: 3 },
+        itemStyle: { borderColor: c.pieBorder, borderWidth: 3 },
         data: total
           ? [
               { value: mix.KNOW, name: '认识', itemStyle: { color: '#10b981' } },
               { value: mix.FUZZY, name: '模糊', itemStyle: { color: '#f59e0b' } },
               { value: mix.UNKNOWN, name: '不认识', itemStyle: { color: '#ef4444' } },
             ]
-          : [{ value: 1, name: '暂无记录', itemStyle: { color: '#eef2f6' } }],
+          : [{ value: 1, name: '暂无记录', itemStyle: { color: c.empty } }],
       },
     ],
   }
 })
 
 const categoryOption = computed<EChartsCoreOption>(() => {
+  const c = chartPalette()
   const categories = [...(stats.value?.categories ?? [])].reverse()
   return {
     grid: { left: 6, right: 16, top: 6, bottom: 0, containLabel: true },
     tooltip: { trigger: 'axis', backgroundColor: '#101828', borderWidth: 0, textStyle: { color: '#fff', fontSize: 11 } },
     xAxis: {
       type: 'value',
-      splitLine: { lineStyle: { color: '#eef2f6' } },
-      axisLabel: { color: '#98a2b3', fontSize: 10 },
+      splitLine: { lineStyle: { color: c.split } },
+      axisLabel: { color: c.label, fontSize: 10 },
     },
     yAxis: {
       type: 'category',
-      data: categories.map((c) => c.name),
+      data: categories.map((item) => item.name),
       axisTick: { show: false },
       axisLine: { show: false },
-      axisLabel: { color: '#667085', fontSize: 10 },
+      axisLabel: { color: c.label, fontSize: 10 },
     },
     series: [
       {
         type: 'bar',
-        data: categories.map((c) => c.count),
+        data: categories.map((item) => item.count),
         barWidth: 9,
         itemStyle: { color: '#06b6d4', borderRadius: [0, 6, 6, 0] },
       },
@@ -167,14 +173,15 @@ const quickLinks = [
 </script>
 
 <template>
-  <div class="page">
+  <SkeletonPage v-if="!study.ready && !study.error" variant="hero" />
+  <div v-else class="page">
     <section class="hero">
       <div class="hero-copy">
         <span class="hero-kicker">TODAY'S FOCUS</span>
         <h2>今天先完成 {{ dailyGoal }} 次复习</h2>
         <p>
           已完成 {{ stats?.todayReviews ?? 0 }} 次，还剩 {{ remaining }} 次。
-          当前有 {{ dueToday }} 个词按 FSRS 到期，建议先处理到期词，再做新词。
+          当前有 {{ dueToday.toLocaleString() }} 个词按 FSRS 到期，建议先处理到期词，再做新词。
         </p>
         <div class="hero-actions">
           <el-button type="primary" size="large" @click="router.push('/study')">开始背词</el-button>
@@ -392,7 +399,7 @@ const quickLinks = [
 }
 
 .quick-card:hover {
-  background: #fff;
+  background: var(--surface);
   border-color: #c7d2fe;
   box-shadow: var(--shadow-sm);
   transform: translateY(-1px);

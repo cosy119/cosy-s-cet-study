@@ -25,6 +25,8 @@ const getArg = (name, fallback) => {
 const BASE = getArg('base', process.env.BASE_URL || 'http://localhost:5173')
 const PORT = Number(getArg('port', '9333'))
 const KEEP = args.includes('--keep')
+/** --only=wordbook 只跑名字包含该片段的交互用例，方便改一处验一处 */
+const ONLY = getArg('only', '')
 const SHOT_DIR = '.verify-shots'
 const PROFILE = join(tmpdir(), `cet-verify-${Date.now()}`)
 
@@ -97,6 +99,10 @@ process.on('exit', cleanup)
 await waitForPort(`http://127.0.0.1:${PORT}/json/version`)
 mkdirSync(SHOT_DIR, { recursive: true })
 
+// 记下开跑时间：验证会真的点「不认识 / 交卷」，这些假复习记录要能被清理
+const STARTED_AT = new Date().toISOString()
+writeFileSync(join(SHOT_DIR, 'last-run.json'), JSON.stringify({ startedAt: STARTED_AT, base: BASE }, null, 2))
+
 /** 打开一个标签页并返回一个会话对象 */
 async function openPage(url, { mobile = false } = {}) {
   const res = await fetch(`http://127.0.0.1:${PORT}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' })
@@ -127,7 +133,8 @@ async function openPage(url, { mobile = false } = {}) {
       errors.push(`[console] ${msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ')}`)
     }
     if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
-      errors.push(`[log] ${msg.params.entry.text}`)
+      const url = msg.params.entry.url ? ` ${msg.params.entry.url}` : ''
+      errors.push(`[log] ${msg.params.entry.text}${url}`)
     }
   })
 
@@ -577,8 +584,9 @@ const CASES = [
 let failures = 0
 
 // 1. 全路由控制台错误扫描
-console.log(`\n▶ 路由扫描（${BASE}）`)
-for (const route of ROUTES) {
+if (ONLY) console.log(`\n▶ 只跑用例：${ONLY}（跳过路由扫描与移动端）`)
+else console.log(`\n▶ 路由扫描（${BASE}）`)
+for (const route of (ONLY ? [] : ROUTES)) {
   let page = null
   try {
     page = await openPage(`${BASE}/${route}`)
@@ -597,7 +605,7 @@ for (const route of ROUTES) {
 
 // 2. 交互用例
 console.log(`\n▶ 交互用例`)
-for (const c of CASES) {
+for (const c of (ONLY ? CASES.filter((x) => x.name.includes(ONLY)) : CASES)) {
   let page = null
   try {
     page = await openPage(`${BASE}/${c.hash}`)
@@ -619,7 +627,7 @@ for (const c of CASES) {
 
 // 3. 移动端 390px 横向溢出
 console.log(`\n▶ 移动端 390px 溢出`)
-for (const route of ROUTES) {
+for (const route of (ONLY ? [] : ROUTES)) {
   let page = null
   try {
     page = await openPage(`${BASE}/${route}`, { mobile: true })
@@ -641,5 +649,6 @@ for (const route of ROUTES) {
 
 console.log(`\n截图目录：${SHOT_DIR}`)
 console.log(failures === 0 ? '\n全部通过 ✓' : `\n${failures} 项失败 ✗`)
+console.log('验证过程写入的复习记录可用 `npm run db:clean-verify` 清掉')
 cleanup()
 process.exit(failures === 0 ? 0 : 1)

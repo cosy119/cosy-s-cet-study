@@ -42,6 +42,8 @@ export type Word = {
   syn?: string[]
   ant?: string[]
   family?: string[]
+  /** 仅背词队列返回：true = 本次新词，false = 到期复习词 */
+  isNew?: boolean
 }
 
 export type Progress = {
@@ -103,6 +105,8 @@ export type Question = {
   stem: string
   options: string[]
   answer: string
+  /** 解析：为什么选它，其他选项错在哪 */
+  explanation?: string | null
 }
 
 export type SourceInfo = {

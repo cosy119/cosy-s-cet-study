@@ -324,6 +324,17 @@ function main() {
   }
   console.log(`[sentences] total=${sentences.length}`)
 
+  // 自建题库：data/curated/questions.json 是唯一来源，重跑构建不会丢题
+  const curatedQuestions = (readJsonSafe(curated('questions.json'), { items: [] }).items ?? []).map((q, i) => ({
+    id: i + 1,
+    type: q.type ?? 'SINGLE',
+    stem: q.stem,
+    options: q.options ?? [],
+    answer: q.answer,
+    explanation: q.explanation ?? null,
+  }))
+  console.log(`[questions] total=${curatedQuestions.length}`)
+
   // ---------- 8. 写出 ----------
   const sources = [
     {
@@ -360,14 +371,14 @@ function main() {
   console.log(`[split] core=${coreWords.length} advanced=${advancedWords.length}`)
 
   const seed = {
-    version: '2.1.0',
+    version: '2.2.0',
     generatedAt: new Date().toISOString(),
     levels: LEVELS,
     levelCounts: counts,
     totalWords: words.length,
     advanced: { file: 'seed.advanced.json', count: advancedWords.length, levels: ['IELTS', 'TOEFL'] },
     words: coreWords,
-    questions: prev.questions ?? [],
+    questions: curatedQuestions,
     sources,
   }
 

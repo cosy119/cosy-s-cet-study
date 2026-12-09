@@ -24,6 +24,7 @@ Try this. Read the first and last sentence of every paragraph before you read an
 
 const study = useStudyStore()
 
+const dictSize = computed(() => (study.meta?.words ?? 0).toLocaleString())
 const raw = ref('')
 const analysed = ref(false)
 const loading = ref(true)
@@ -223,7 +224,7 @@ onMounted(async () => {
   <div class="page">
     <section class="read-toolbar">
       <div class="toolbar-left">
-        <span class="muted">粘贴任意英文文本，按 13,696 词词库标注生词</span>
+        <span class="muted">粘贴任意英文文本，按全库 {{ dictSize }} 词词库标注生词</span>
       </div>
       <div class="toolbar-right">
         <el-button size="small" @click="loadSample">载入示例文本</el-button>

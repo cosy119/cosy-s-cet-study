@@ -259,7 +259,7 @@ onBeforeUnmount(() => {
 .mode-switch {
   display: inline-flex;
   padding: 4px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: var(--shadow-sm);
@@ -442,7 +442,7 @@ onBeforeUnmount(() => {
 }
 
 .feedback.bad {
-  background: #fff7ed;
+  background: var(--tint-warn-soft);
   border: 1px solid #fed7aa;
 }
 

@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import { store } from '../data'
 import { LEVELS, type Word } from '../data/types'
 import { splitCollocation } from '../data/library'
+import SkeletonPage from '../components/SkeletonPage.vue'
 
 const words = ref<Word[]>([])
 const total = ref(0)
@@ -13,6 +14,8 @@ const status = ref('')
 const page = ref(1)
 const pageSize = 20
 const loading = ref(false)
+/** 首屏还没拿到数据时铺骨架屏，避免一片空白 */
+const firstLoad = ref(true)
 const counts = ref<Record<string, number>>({})
 const totalWords = ref(0)
 const expanded = ref<number | null>(null)
@@ -53,6 +56,7 @@ async function load() {
     ElMessage.error(e instanceof Error ? e.message : String(e))
   } finally {
     loading.value = false
+    firstLoad.value = false
   }
 }
 
@@ -78,8 +82,10 @@ async function refreshMeta() {
     counts.value = meta.levelCounts ?? {}
     totalWords.value = meta.words
     advCount.value = meta.advancedCount ?? 0
-  } catch {
-    counts.value = {}
+  } catch (e) {
+    // 以前这里静默吞掉，档位数量会突然全变成「—」；现在提示一次并保留上一次的值
+    ElMessage.warning('词库统计没取到，档位数量暂时不可用，词条列表不受影响')
+    if (!Object.keys(counts.value).length) counts.value = {}
   }
 }
 
@@ -175,7 +181,9 @@ onMounted(async () => {
       </div>
     </div>
 
-    <section v-loading="loading" class="word-grid">
+    <SkeletonPage v-if="firstLoad && !words.length" variant="grid" :rows="4" :cols="2" />
+
+    <section v-else v-loading="loading" class="word-grid">
       <article v-for="word in words" :key="word.id" class="word-item">
         <div class="word-item-head">
           <div class="word-title">

@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import type { EChartsCoreOption } from 'echarts/core'
 import BaseChart from '../components/BaseChart.vue'
 import { useStudyStore } from '../stores/study'
+import { chartPalette } from '../theme'
 
 const study = useStudyStore()
 onMounted(() => study.refreshStats().catch(() => {}))
@@ -23,22 +24,23 @@ const metrics = computed(() => [
 
 const trendOption = computed<EChartsCoreOption>(() => {
   const daily = stats.value?.daily ?? []
+  const c = chartPalette()
   return {
     grid: { left: 6, right: 10, top: 28, bottom: 4, containLabel: true },
-    tooltip: { trigger: 'axis', backgroundColor: '#101828', borderWidth: 0, textStyle: { color: '#fff', fontSize: 11 } },
-    legend: { top: 0, right: 0, icon: 'circle', itemWidth: 8, itemHeight: 8, textStyle: { color: '#667085', fontSize: 10 } },
+    tooltip: { trigger: 'axis', backgroundColor: c.tooltipBg, borderWidth: 0, textStyle: { color: '#fff', fontSize: 11 } },
+    legend: { top: 0, right: 0, icon: 'circle', itemWidth: 8, itemHeight: 8, textStyle: { color: c.label, fontSize: 10 } },
     xAxis: {
       type: 'category',
       data: daily.map((d) => d.date.slice(5)),
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: '#e4e7ec' } },
-      axisLabel: { color: '#98a2b3', fontSize: 10 },
+      axisLine: { lineStyle: { color: c.axis } },
+      axisLabel: { color: c.label, fontSize: 10 },
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
-      splitLine: { lineStyle: { color: '#eef2f6' } },
-      axisLabel: { color: '#98a2b3', fontSize: 10 },
+      splitLine: { lineStyle: { color: c.split } },
+      axisLabel: { color: c.label, fontSize: 10 },
     },
     series: [
       {
@@ -68,17 +70,18 @@ const trendOption = computed<EChartsCoreOption>(() => {
 })
 
 const resultOption = computed<EChartsCoreOption>(() => {
+  const c = chartPalette()
   const mix = stats.value?.resultMix ?? { KNOW: 0, FUZZY: 0, UNKNOWN: 0 }
   const total = mix.KNOW + mix.FUZZY + mix.UNKNOWN
   return {
-    tooltip: { trigger: 'item', backgroundColor: '#101828', borderWidth: 0, textStyle: { color: '#fff', fontSize: 11 } },
+    tooltip: { trigger: 'item', backgroundColor: c.tooltipBg, borderWidth: 0, textStyle: { color: '#fff', fontSize: 11 } },
     legend: {
       show: total > 0,
       bottom: 0,
       icon: 'circle',
       itemWidth: 8,
       itemHeight: 8,
-      textStyle: { color: '#667085', fontSize: 10 },
+      textStyle: { color: c.label, fontSize: 10 },
     },
     series: [
       {
@@ -89,44 +92,45 @@ const resultOption = computed<EChartsCoreOption>(() => {
           show: total === 0,
           position: 'center',
           formatter: '暂无记录',
-          color: '#98a2b3',
+          color: c.label,
           fontSize: 11,
         },
         labelLine: { show: false },
-        itemStyle: { borderColor: '#fff', borderWidth: 3 },
+        itemStyle: { borderColor: c.pieBorder, borderWidth: 3 },
         data: total
           ? [
               { value: mix.KNOW, name: '认识', itemStyle: { color: '#10b981' } },
               { value: mix.FUZZY, name: '模糊', itemStyle: { color: '#f59e0b' } },
               { value: mix.UNKNOWN, name: '不认识', itemStyle: { color: '#ef4444' } },
             ]
-          : [{ value: 1, name: '暂无记录', itemStyle: { color: '#eef2f6' } }],
+          : [{ value: 1, name: '暂无记录', itemStyle: { color: c.empty } }],
       },
     ],
   }
 })
 
 const categoryOption = computed<EChartsCoreOption>(() => {
+  const c = chartPalette()
   const categories = [...(stats.value?.categories ?? [])].reverse()
   return {
     grid: { left: 6, right: 18, top: 6, bottom: 0, containLabel: true },
-    tooltip: { trigger: 'axis', backgroundColor: '#101828', borderWidth: 0, textStyle: { color: '#fff', fontSize: 11 } },
+    tooltip: { trigger: 'axis', backgroundColor: c.tooltipBg, borderWidth: 0, textStyle: { color: '#fff', fontSize: 11 } },
     xAxis: {
       type: 'value',
-      splitLine: { lineStyle: { color: '#eef2f6' } },
-      axisLabel: { color: '#98a2b3', fontSize: 10 },
+      splitLine: { lineStyle: { color: c.split } },
+      axisLabel: { color: c.label, fontSize: 10 },
     },
     yAxis: {
       type: 'category',
-      data: categories.map((c) => c.name),
+      data: categories.map((item) => item.name),
       axisTick: { show: false },
       axisLine: { show: false },
-      axisLabel: { color: '#667085', fontSize: 10 },
+      axisLabel: { color: c.label, fontSize: 10 },
     },
     series: [
       {
         type: 'bar',
-        data: categories.map((c) => c.count),
+        data: categories.map((item) => item.count),
         barWidth: 10,
         itemStyle: { color: '#06b6d4', borderRadius: [0, 6, 6, 0] },
       },

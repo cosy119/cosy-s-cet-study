@@ -3,10 +3,23 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { store } from '../data'
 import { useStudyStore } from '../stores/study'
+import { readTheme, setTheme, type ThemeMode } from '../theme'
 
 const study = useStudyStore()
 const sources = ref<{ name: string; url: string; license: string; count?: number }[]>([])
 const importing = ref(false)
+
+const themeMode = ref<ThemeMode>(readTheme())
+const THEMES: { key: ThemeMode; label: string; desc: string }[] = [
+  { key: 'auto', label: '跟随系统', desc: '按系统深色模式自动切换' },
+  { key: 'light', label: '浅色', desc: '固定浅色，白天更清爽' },
+  { key: 'dark', label: '深色', desc: '固定深色，夜间不刺眼' },
+]
+
+function pickTheme(mode: ThemeMode) {
+  themeMode.value = mode
+  setTheme(mode)
+}
 
 onMounted(async () => {
   const meta = await store.meta()
@@ -64,6 +77,31 @@ async function onFile(e: Event) {
       <article class="panel">
         <div class="panel-head">
           <div>
+            <h3 class="panel-title">外观主题</h3>
+            <p class="panel-sub">选择存在本机浏览器，下次打开自动生效。</p>
+          </div>
+        </div>
+        <div class="theme-options">
+          <button
+            v-for="t in THEMES"
+            :key="t.key"
+            type="button"
+            class="theme-option"
+            :class="{ active: themeMode === t.key }"
+            @click="pickTheme(t.key)"
+          >
+            <span class="theme-preview" :class="`preview-${t.key}`">
+              <i></i><i></i><i></i>
+            </span>
+            <strong>{{ t.label }}</strong>
+            <small>{{ t.desc }}</small>
+          </button>
+        </div>
+      </article>
+
+      <article class="panel backup-panel">
+        <div class="panel-head">
+          <div>
             <h3 class="panel-title">数据备份</h3>
             <p class="panel-sub">换设备或重装浏览器前，先导出一份 JSON。</p>
           </div>
@@ -99,8 +137,8 @@ async function onFile(e: Event) {
         </div>
         <div v-for="source in sources" :key="source.name" class="source-row">
           <strong>{{ source.name }}</strong>
-          <span class="license-chip">{{ source.license }}</span>
-          <span>{{ source.count ?? '-' }}</span>
+          <span class="license-chip" data-label="许可">{{ source.license }}</span>
+          <span data-label="词条">{{ source.count ?? '-' }}</span>
           <a :href="source.url" target="_blank" rel="noreferrer">查看原始数据</a>
         </div>
       </div>
@@ -184,9 +222,95 @@ code {
 }
 
 .source-count {
+  flex: 0 0 auto;
   color: var(--muted);
   font-size: 10px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.theme-option {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px;
+  text-align: left;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 150ms ease;
+}
+
+.theme-option:hover {
+  border-color: var(--brand);
+}
+
+.theme-option.active {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.12);
+}
+
+.theme-option strong {
+  font-size: 12px;
+}
+
+.theme-option small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.theme-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  height: 34px;
+  padding: 5px 6px;
+  margin-bottom: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.theme-preview i {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+}
+
+.preview-auto {
+  background: linear-gradient(100deg, #f4f6fb 0 48%, #121a27 52% 100%);
+}
+
+.preview-auto i {
+  background: linear-gradient(90deg, #c7d2fe 0 48%, #334155 52% 100%);
+}
+
+.preview-light {
+  background: #f4f6fb;
+}
+
+.preview-light i {
+  background: #c7d2fe;
+}
+
+.preview-dark {
+  background: #121a27;
+}
+
+.preview-dark i {
+  background: #334155;
+}
+
+.backup-panel {
+  grid-column: 1 / -1;
 }
 
 .source-table {
@@ -263,8 +387,66 @@ code {
     grid-template-columns: 1fr;
   }
 
+  .backup-panel {
+    grid-column: auto;
+  }
+
+  .theme-options {
+    grid-template-columns: 1fr;
+  }
+
+  /* 窄屏四列表格改成带字段名的卡片 */
+  .source-table {
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .source-head {
+    display: none;
+  }
+
   .source-row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding: 11px 12px;
+    margin-bottom: 8px;
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+
+  .source-row:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .source-row strong {
+    font-size: 12px;
+  }
+
+  .source-row span {
+    display: inline-flex;
+    gap: 8px;
+    align-items: baseline;
+    font-size: 11px;
+  }
+
+  .source-row span::before {
+    flex: 0 0 34px;
+    color: #98a2b3;
+    font-size: 10px;
+    font-weight: 700;
+    content: attr(data-label);
+  }
+
+  .license-chip {
+    display: inline-flex !important;
+    width: fit-content;
+    padding: 3px 8px;
+  }
+
+  .source-row a {
+    padding-top: 2px;
   }
 }
 </style>

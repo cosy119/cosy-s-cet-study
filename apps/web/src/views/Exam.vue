@@ -28,6 +28,10 @@ type Stage = 'setup' | 'running' | 'result'
 
 const study = useStudyStore()
 
+const wordTotal = computed(() =>
+  study.meta?.words ? `全库 ${study.meta.words.toLocaleString()} 词` : '全库词表',
+)
+
 const stage = ref<Stage>('setup')
 const loading = ref(false)
 const submitting = ref(false)
@@ -275,7 +279,7 @@ onBeforeUnmount(() => {
     <section v-if="stage === 'setup'" class="exam-setup">
       <div class="setup-hero">
         <div class="eyebrow">MOCK EXAM</div>
-        <h2>从 13,696 词里按级别自动组卷，计时、答题卡、判分、错题入库一次跑完</h2>
+        <h2>从{{ wordTotal }}里按级别自动组卷，计时、答题卡、判分、错题入库一次跑完</h2>
         <p>
           试卷由词库实时生成：词义选择考辨析，拼写填空考产出，听写考听音辨形。
           交卷后错题自动记为「不认识」进入 FSRS 复习队列，正确题记为「认识」。
@@ -1013,12 +1017,12 @@ onBeforeUnmount(() => {
 }
 
 .review-row.ok {
-  background: #f6fefb;
+  background: var(--tint-ok);
   border-color: #d1fae5;
 }
 
 .review-row.bad {
-  background: #fffbf5;
+  background: var(--tint-warn-strong);
   border-color: #fed7aa;
 }
 

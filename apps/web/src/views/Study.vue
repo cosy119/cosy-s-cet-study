@@ -4,18 +4,23 @@ import { ElMessage } from 'element-plus'
 import { useStudyStore } from '../stores/study'
 import { LEVELS, type ReviewResult, type Word } from '../data/types'
 import { splitCollocation } from '../data/library'
+import SkeletonPage from '../components/SkeletonPage.vue'
 
 const study = useStudyStore()
 const queue = ref<Word[]>([])
 const index = ref(0)
 const show = ref(false)
 const busy = ref(false)
+/** 首次取队列时铺骨架，避免闪一下「没有到期词」的空状态 */
+const initialLoading = ref(true)
 /** 空字符串表示全库；可多选，存成 CET4,CET6 这样的逗号串 */
 const levels = ref<string[]>([])
 const counts = ref<Record<string, number>>({})
 
 const current = computed(() => queue.value[index.value])
 const progress = computed(() => (queue.value.length ? Math.round(((index.value + 1) / queue.value.length) * 100) : 0))
+const dueCount = computed(() => queue.value.filter((w) => w.isNew === false).length)
+const freshCount = computed(() => queue.value.filter((w) => w.isNew !== false).length)
 
 async function load() {
   try {
@@ -25,6 +30,8 @@ async function load() {
     show.value = false
   } catch (e) {
     ElMessage.error(e instanceof Error ? e.message : String(e))
+  } finally {
+    initialLoading.value = false
   }
 }
 
@@ -128,16 +135,24 @@ onBeforeUnmount(() => {
 
     <div class="study-toolbar">
       <span class="muted">空格显示释义，R 发音，1 / 2 / 3 选择结果</span>
+      <span v-if="queue.length" class="queue-mix">
+        本组 {{ queue.length }} 词 · 复习 {{ dueCount }} · 新词 {{ freshCount }}
+      </span>
       <div class="study-progress">
         <span>{{ queue.length ? index + 1 : 0 }} / {{ queue.length }}</span>
         <el-progress :percentage="progress" :show-text="false" color="#4f46e5" :stroke-width="8" />
       </div>
     </div>
 
-    <section v-if="current" class="study-layout">
+    <SkeletonPage v-if="initialLoading" variant="grid" :rows="2" :cols="1" />
+
+    <section v-else-if="current" class="study-layout">
       <article class="word-card">
         <div class="word-meta">
           <div class="tag-row">
+            <span class="queue-kind" :class="current.isNew === false ? 'due' : 'new'">
+              {{ current.isNew === false ? '到期复习' : '新词' }}
+            </span>
             <span v-for="tag in current.tags" :key="tag" class="level-badge">{{ levelLabel(tag) }}</span>
             <el-tag v-if="current.cefr" size="small" type="info">{{ current.cefr }}</el-tag>
           </div>
@@ -193,11 +208,14 @@ onBeforeUnmount(() => {
       <aside class="study-side">
         <article class="panel">
           <h3 class="panel-title">本组词</h3>
-          <p class="panel-sub">按到期时间和词频排序。</p>
+          <p class="panel-sub">先排到期复习词，再按词频补新词。</p>
           <div class="queue-list">
             <div v-for="(word, i) in queue" :key="word.id" class="queue-item" :class="{ current: i === index, done: i < index }">
               <span class="queue-index">{{ String(i + 1).padStart(2, '0') }}</span>
-              <span>{{ word.word }}</span>
+              <span class="queue-word">{{ word.word }}</span>
+              <span class="queue-kind-dot" :class="word.isNew === false ? 'due' : 'new'" :title="word.isNew === false ? '到期复习' : '新词'">
+                {{ word.isNew === false ? '复' : '新' }}
+              </span>
               <small>{{ i < index ? '已完成' : i === index ? '当前' : '' }}</small>
             </div>
           </div>
@@ -274,6 +292,61 @@ onBeforeUnmount(() => {
   border-radius: 999px;
 }
 
+.queue-kind {
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 999px;
+}
+
+.queue-kind.due {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.queue-kind.new {
+  color: #0f766e;
+  background: #ccfbf1;
+}
+
+.queue-mix {
+  padding: 5px 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.queue-kind-dot {
+  display: grid;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  font-size: 9px;
+  font-weight: 800;
+  border-radius: 5px;
+  place-items: center;
+}
+
+.queue-kind-dot.due {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.queue-kind-dot.new {
+  color: #0f766e;
+  background: #ccfbf1;
+}
+
+.queue-word {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .phonetic-us {
   margin-left: 7px;
   color: #b0b7c3;
@@ -307,9 +380,10 @@ onBeforeUnmount(() => {
 
 .study-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 12px 18px;
 }
 
 .study-progress {

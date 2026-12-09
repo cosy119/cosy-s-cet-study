@@ -134,6 +134,8 @@ const TEMPLATE_CAT: Record<string, WritingCat> = {
 
 const catItems = computed(() => writingItems.value.filter((w) => w.cat === writingCat.value))
 const dict = ref<Map<string, Word>>(new Map())
+/** 拼写自查用的是全量词库（core + advanced），这里显示实际参与比对的词数 */
+const dictSize = computed(() => (dict.value.size || 0).toLocaleString())
 const loading = ref(true)
 const savedAt = ref('')
 const areaEl = ref<{ textarea?: HTMLTextAreaElement } | null>(null)
@@ -338,7 +340,7 @@ onMounted(async () => {
           type="textarea"
           :rows="18"
           resize="none"
-          placeholder="在这里写。左边是结构骨架，右边是实时检查；卡住的时候点句型一键插入。"
+          placeholder="在这里写。右侧是结构骨架和实时检查；卡住的时候点下面的句型一键插入。"
           spellcheck="false"
         />
         <div class="editor-foot">
@@ -418,7 +420,7 @@ onMounted(async () => {
     <section class="panel">
       <h3 class="panel-title">这份自查能做什么、不能做什么</h3>
       <p class="panel-sub">
-        能做的：词数、段落、句长、连接词使用、重复词、拼写是否在 13,696 词词库里出现。
+        能做的：词数、段落、句长、连接词使用、重复词、拼写是否在 {{ dictSize }} 词词库里出现。
         不能做的：语法正确性、搭配地道程度、论证逻辑是否成立。这些需要人看，或者接一个大模型评分服务——
         平台默认不接，避免把你的作文发到第三方。
       </p>
@@ -486,7 +488,7 @@ onMounted(async () => {
 
 .writing-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
   gap: 7px;
   max-height: 420px;
   padding-right: 4px;
@@ -518,13 +520,13 @@ onMounted(async () => {
 }
 
 .writing-zh {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
   color: var(--muted);
 }
 
 .writing-fn {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--brand);
 }
@@ -703,11 +705,11 @@ onMounted(async () => {
 }
 
 .check-item.ok {
-  background: #f6fefb;
+  background: var(--tint-ok);
 }
 
 .check-item.warn {
-  background: #fffbeb;
+  background: var(--tint-warn);
 }
 
 .check-mark {
@@ -783,6 +785,27 @@ onMounted(async () => {
 
   .template-tabs {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  /* 万能句卡片在窄屏铺满一行，避免长句被压成竖条 */
+  .writing-list {
+    grid-template-columns: 1fr;
+    max-height: none;
+  }
+
+  .cat-tabs {
+    width: 100%;
+  }
+
+  .write-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .editor-panel {
+    padding: 16px;
   }
 }
 </style>

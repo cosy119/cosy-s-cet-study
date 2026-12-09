@@ -15,6 +15,11 @@
   --amber: #f59e0b;
   --red: #ef4444;
   --sidebar: #0b1220;
+  /* 语义底色：正确 / 提醒，暗色下换成半透明，避免刺眼白块 */
+  --tint-ok: #f6fefb;
+  --tint-warn: #fffbeb;
+  --tint-warn-soft: #fff7ed;
+  --tint-warn-strong: #fffbf5;
   --radius-lg: 22px;
   --radius-md: 16px;
   --radius-sm: 11px;
@@ -97,6 +102,146 @@ input {
 
 .el-progress-bar__outer {
   background: #edf0f5;
+}
+
+/* ---------------------------------------------------------------- 暗色主题
+ * 走 CSS 变量翻转，视图里只要用 var(--surface) / var(--line) 就自动跟随。
+ * 少数写死浅色的卡片在下面用 !important 兜底，避免逐文件翻改。
+ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a1018;
+  --surface: #121a27;
+  --surface-soft: #17212f;
+  --surface-strong: #1d2941;
+  --text: #e8eef8;
+  --text-2: #c2cfe0;
+  --muted: #8b9cb3;
+  --line: #243147;
+  --brand: #8b93f8;
+  --brand-strong: #a5b4fc;
+  --brand-soft: #1e2743;
+  --cyan: #22d3ee;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --red: #f87171;
+  --sidebar: #060b13;
+  --tint-ok: rgba(52, 211, 153, 0.12);
+  --tint-warn: rgba(251, 191, 36, 0.12);
+  --tint-warn-soft: rgba(251, 146, 60, 0.12);
+  --tint-warn-strong: rgba(251, 191, 36, 0.1);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 26px 70px rgba(0, 0, 0, 0.55);
+  --el-bg-color: #121a27;
+  --el-bg-color-page: #0a1018;
+  --el-bg-color-overlay: #17212f;
+  --el-text-color-primary: #e8eef8;
+  --el-text-color-regular: #c2cfe0;
+  --el-text-color-secondary: #8b9cb3;
+  --el-border-color: #243147;
+  --el-border-color-light: #1d2941;
+  --el-fill-color-blank: #121a27;
+  --el-fill-color-light: #17212f;
+}
+
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 10% 0%, rgba(79, 70, 229, 0.18), transparent 34%),
+    radial-gradient(circle at 92% 4%, rgba(6, 182, 212, 0.12), transparent 30%),
+    var(--bg);
+}
+
+html[data-theme="dark"] .el-progress-bar__outer {
+  background: #1d2941;
+}
+
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .metric-card,
+html[data-theme="dark"] .chart-card,
+html[data-theme="dark"] .word-card,
+html[data-theme="dark"] .word-item,
+html[data-theme="dark"] .question-card,
+html[data-theme="dark"] .editor-panel,
+html[data-theme="dark"] .module-card,
+html[data-theme="dark"] .quick-card,
+html[data-theme="dark"] .writing-item,
+html[data-theme="dark"] .template-tab,
+html[data-theme="dark"] .level-chip,
+html[data-theme="dark"] .cat-tab,
+html[data-theme="dark"] .status-pill,
+html[data-theme="dark"] .icon-button,
+html[data-theme="dark"] .menu-button,
+html[data-theme="dark"] .el-card,
+html[data-theme="dark"] .el-textarea__inner,
+html[data-theme="dark"] .el-input__wrapper,
+html[data-theme="dark"] .el-select__wrapper {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+  color: var(--text);
+}
+
+html[data-theme="dark"] .panel-sub,
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] .metric-label,
+html[data-theme="dark"] .metric-note {
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .writing-item:hover,
+html[data-theme="dark"] .quick-card:hover,
+html[data-theme="dark"] .module-card.active:hover {
+  background: var(--brand-soft) !important;
+  border-color: var(--brand) !important;
+}
+
+html[data-theme="dark"] .check-item.ok {
+  background: rgba(52, 211, 153, 0.1);
+}
+
+html[data-theme="dark"] .check-item.warn {
+  background: rgba(251, 191, 36, 0.1);
+}
+
+/* ---------------------------------------------------------------- 骨架屏 */
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: -320px 0;
+  }
+
+  100% {
+    background-position: 320px 0;
+  }
+}
+
+.skeleton {
+  background-color: var(--surface-soft);
+  background-image: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0) 0%,
+    rgba(148, 163, 184, 0.22) 50%,
+    rgba(148, 163, 184, 0) 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 320px 100%;
+  border-radius: 8px;
+  animation: skeleton-shimmer 1.3s ease-in-out infinite;
+}
+
+html[data-theme="dark"] .skeleton {
+  background-color: #1a2434;
+  background-image: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0) 0%,
+    rgba(148, 163, 184, 0.14) 50%,
+    rgba(148, 163, 184, 0) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }
 
 .page {

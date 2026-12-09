@@ -1,0 +1,366 @@
+{
+  "version": "1.0.0",
+  "note": "自建客观题，用于验证判分与错题流程；不含任何版权真题原文。",
+  "items": [
+    {
+      "id": 1,
+      "type": "SINGLE",
+      "stem": "The company decided to ______ the new product next month.",
+      "options": ["launch", "lurch", "lunch", "lunge"],
+      "answer": "launch",
+      "explanation": "launch 表示「推出（产品）」。lurch 是「踉跄」，lunch 是「午餐」，lunge 是「猛冲」，都与发布产品无关。"
+    },
+    {
+      "id": 2,
+      "type": "SINGLE",
+      "stem": "Her explanation was so ______ that everyone understood it at once.",
+      "options": ["clear", "clean", "clever", "close"],
+      "answer": "clear",
+      "explanation": "clear 指「清楚易懂」，修饰 explanation 最贴切；clean 是「干净」，clever 是「聪明」，close 是「接近」。"
+    },
+    {
+      "id": 3,
+      "type": "SINGLE",
+      "stem": "The two countries agreed to ______ the dispute through negotiation.",
+      "options": ["settle", "set", "seat", "sell"],
+      "answer": "settle",
+      "explanation": "settle a dispute 是固定搭配，「解决争端」。其余三项都不能与 dispute 搭配。"
+    },
+    {
+      "id": 4,
+      "type": "SINGLE",
+      "stem": "The heavy rain ______ the construction work for three days.",
+      "options": ["delayed", "relayed", "deleted", "delighted"],
+      "answer": "delayed",
+      "explanation": "delay 表示「延误」。relay 是「转播」，delete 是「删除」，delight 是「使高兴」。"
+    },
+    {
+      "id": 5,
+      "type": "SINGLE",
+      "stem": "This medicine has no side ______ on most patients.",
+      "options": ["effects", "affects", "efforts", "offers"],
+      "answer": "effects",
+      "explanation": "side effect 是「副作用」的固定说法，effect 是名词；affect 通常作动词。"
+    },
+    {
+      "id": 6,
+      "type": "SINGLE",
+      "stem": "We must ______ full advantage of the opportunity.",
+      "options": ["take", "make", "get", "do"],
+      "answer": "take",
+      "explanation": "take advantage of 是固定搭配，「利用」。make / get / do 都不能替换。"
+    },
+    {
+      "id": 7,
+      "type": "SINGLE",
+      "stem": "The manager is ______ charge of the whole department.",
+      "options": ["in", "on", "at", "for"],
+      "answer": "in",
+      "explanation": "in charge of 表示「负责、主管」，介词固定用 in。"
+    },
+    {
+      "id": 8,
+      "type": "SINGLE",
+      "stem": "She is used to ______ up early.",
+      "options": ["getting", "get", "got", "gets"],
+      "answer": "getting",
+      "explanation": "be used to 后面接动名词，表示「习惯于」；used to do 才是「过去常常」。"
+    },
+    {
+      "id": 9,
+      "type": "SINGLE",
+      "stem": "It is high time that we ______ action.",
+      "options": ["took", "take", "will take", "have taken"],
+      "answer": "took",
+      "explanation": "It is high time that 后面的从句用虚拟语气，动词用过去式（或 should + 动词原形）。"
+    },
+    {
+      "id": 10,
+      "type": "SINGLE",
+      "stem": "Hardly ______ the room when the phone rang.",
+      "options": ["had he entered", "he had entered", "did he enter", "he entered"],
+      "answer": "had he entered",
+      "explanation": "hardly 位于句首时主句部分倒装，且与 when 搭配时用过去完成时：Hardly had he done... when...。"
+    },
+    {
+      "id": 11,
+      "type": "SINGLE",
+      "stem": "Neither the teacher nor the students ______ aware of the change.",
+      "options": ["were", "was", "is", "has been"],
+      "answer": "were",
+      "explanation": "neither...nor... 连接主语时遵循就近原则，靠近动词的是 students，用复数 were。"
+    },
+    {
+      "id": 12,
+      "type": "SINGLE",
+      "stem": "The book, together with its illustrations, ______ well.",
+      "options": ["sells", "sell", "are sold", "have sold"],
+      "answer": "sells",
+      "explanation": "together with 引导的短语不影响主谓一致，主语是 The book，用单数；sell well 表示「畅销」，用主动形式。"
+    },
+    {
+      "id": 13,
+      "type": "SINGLE",
+      "stem": "If I ______ you, I would accept the offer.",
+      "options": ["were", "am", "was", "be"],
+      "answer": "were",
+      "explanation": "与现在事实相反的虚拟条件句，be 动词一律用 were。"
+    },
+    {
+      "id": 14,
+      "type": "SINGLE",
+      "stem": "The report ______ by the end of last week.",
+      "options": ["had been finished", "has been finished", "was finishing", "finishes"],
+      "answer": "had been finished",
+      "explanation": "by the end of last week 是过去完成时的标志，report 与 finish 是被动关系，所以用 had been finished。"
+    },
+    {
+      "id": 15,
+      "type": "SINGLE",
+      "stem": "He suggested that the meeting ______ postponed.",
+      "options": ["be", "is", "was", "will be"],
+      "answer": "be",
+      "explanation": "suggest 表示「建议」时，从句用 (should) + 动词原形，被动即 (should) be postponed。"
+    },
+    {
+      "id": 16,
+      "type": "SINGLE",
+      "stem": "______ from the top of the hill, the city looks beautiful.",
+      "options": ["Seen", "Seeing", "To see", "See"],
+      "answer": "Seen",
+      "explanation": "主句主语 the city 与 see 是被动关系，用过去分词作状语：Seen from...。"
+    },
+    {
+      "id": 17,
+      "type": "SINGLE",
+      "stem": "The reason ______ he was late is still unknown.",
+      "options": ["why", "which", "what", "when"],
+      "answer": "why",
+      "explanation": "先行词是 reason，定语从句中缺原因状语，用 why（= for which）。"
+    },
+    {
+      "id": 18,
+      "type": "SINGLE",
+      "stem": "This is the house ______ I was born.",
+      "options": ["where", "which", "that", "when"],
+      "answer": "where",
+      "explanation": "从句 I was born 结构完整，缺地点状语，用关系副词 where。"
+    },
+    {
+      "id": 19,
+      "type": "SINGLE",
+      "stem": "Not until midnight ______ the work.",
+      "options": ["did he finish", "he finished", "he did finish", "finished he"],
+      "answer": "did he finish",
+      "explanation": "Not until 置于句首，主句用部分倒装：did + 主语 + 动词原形。"
+    },
+    {
+      "id": 20,
+      "type": "SINGLE",
+      "stem": "The number of students ______ increasing year by year.",
+      "options": ["is", "are", "were", "have been"],
+      "answer": "is",
+      "explanation": "the number of 表示「……的数量」，谓语用单数；a number of 才接复数谓语。"
+    },
+    {
+      "id": 21,
+      "type": "SINGLE",
+      "stem": "I would rather you ______ tomorrow instead of today.",
+      "options": ["came", "come", "will come", "had come"],
+      "answer": "came",
+      "explanation": "would rather + 从句表示对现在或未来的愿望，从句用过去式。"
+    },
+    {
+      "id": 22,
+      "type": "SINGLE",
+      "stem": "He insisted on ______ the bill himself.",
+      "options": ["paying", "pay", "paid", "to pay"],
+      "answer": "paying",
+      "explanation": "insist on 后面接动名词，on 是介词。"
+    },
+    {
+      "id": 23,
+      "type": "SINGLE",
+      "stem": "The project, ______ last year, is now fully operational.",
+      "options": ["completed", "completing", "to complete", "complete"],
+      "answer": "completed",
+      "explanation": "project 与 complete 是被动关系，且动作已完成，用过去分词短语作后置定语。"
+    },
+    {
+      "id": 24,
+      "type": "SINGLE",
+      "stem": "There is no point ______ about it now.",
+      "options": ["complaining", "to complain", "complain", "complained"],
+      "answer": "complaining",
+      "explanation": "There is no point (in) doing sth 是固定句型，in 常省略，后面必须用动名词。"
+    },
+    {
+      "id": 25,
+      "type": "SINGLE",
+      "stem": "She devoted herself ______ helping the poor.",
+      "options": ["to", "for", "with", "on"],
+      "answer": "to",
+      "explanation": "devote oneself to 中的 to 是介词，后面接动名词 helping。"
+    },
+    {
+      "id": 26,
+      "type": "SINGLE",
+      "stem": "The meeting was put ______ because of the storm.",
+      "options": ["off", "out", "up", "on"],
+      "answer": "off",
+      "explanation": "put off 表示「推迟」；put out 是「熄灭」，put up 是「搭起、张贴」，put on 是「穿上、上演」。"
+    },
+    {
+      "id": 27,
+      "type": "SINGLE",
+      "stem": "We should ______ account of the weather before setting out.",
+      "options": ["take", "make", "have", "give"],
+      "answer": "take",
+      "explanation": "take account of 是固定搭配，「考虑到」。"
+    },
+    {
+      "id": 28,
+      "type": "SINGLE",
+      "stem": "He is capable ______ solving the problem on his own.",
+      "options": ["of", "to", "for", "in"],
+      "answer": "of",
+      "explanation": "be capable of doing sth，「有能力做某事」，介词固定用 of。"
+    },
+    {
+      "id": 29,
+      "type": "SINGLE",
+      "stem": "The old man is ______ to poor health in winter.",
+      "options": ["subject", "object", "project", "reject"],
+      "answer": "subject",
+      "explanation": "be subject to 表示「易受……影响」，是固定形容词搭配。"
+    },
+    {
+      "id": 30,
+      "type": "SINGLE",
+      "stem": "The evidence is not ______ to prove his guilt.",
+      "options": ["sufficient", "efficient", "proficient", "deficient"],
+      "answer": "sufficient",
+      "explanation": "sufficient 表示「足够的」；efficient 是「高效的」，proficient 是「熟练的」，deficient 是「缺乏的」。"
+    },
+    {
+      "id": 31,
+      "type": "SINGLE",
+      "stem": "Her voice was so ______ that nobody at the back could hear her.",
+      "options": ["faint", "feint", "paint", "saint"],
+      "answer": "faint",
+      "explanation": "faint 表示「微弱的」，修饰 voice；feint 是「佯攻」，paint 是「油漆」，saint 是「圣人」。"
+    },
+    {
+      "id": 32,
+      "type": "SINGLE",
+      "stem": "The government has taken measures to ______ inflation.",
+      "options": ["curb", "cure", "carve", "curve"],
+      "answer": "curb",
+      "explanation": "curb inflation 是常见搭配，「抑制通胀」；cure 是「治愈」，carve 是「雕刻」，curve 是「弯曲」。"
+    },
+    {
+      "id": 33,
+      "type": "SINGLE",
+      "stem": "He has a strong ______ for classical music over pop songs.",
+      "options": ["preference", "reference", "conference", "inference"],
+      "answer": "preference",
+      "explanation": "have a preference for 表示「偏爱」。reference 是「参考」，conference 是「会议」，inference 是「推断」。"
+    },
+    {
+      "id": 34,
+      "type": "SINGLE",
+      "stem": "The lecture was ______ with practical examples from daily life.",
+      "options": ["illustrated", "illuminated", "eliminated", "imitated"],
+      "answer": "illustrated",
+      "explanation": "illustrate sth with examples 表示「用例子说明」。illuminate 是「照亮」，eliminate 是「消除」，imitate 是「模仿」。"
+    },
+    {
+      "id": 35,
+      "type": "SINGLE",
+      "stem": "Please ______ your attention to the safety rules before the experiment.",
+      "options": ["pay", "give", "make", "take"],
+      "answer": "pay",
+      "explanation": "pay attention to 是固定搭配，「注意」。"
+    },
+    {
+      "id": 36,
+      "type": "SINGLE",
+      "stem": "We are looking forward to ______ from you soon.",
+      "options": ["hearing", "hear", "heard", "hears"],
+      "answer": "hearing",
+      "explanation": "look forward to 中的 to 是介词，后面接动名词。"
+    },
+    {
+      "id": 37,
+      "type": "SINGLE",
+      "stem": "The building ______ in 1920 has been carefully restored.",
+      "options": ["built", "building", "to build", "build"],
+      "answer": "built",
+      "explanation": "building 与 build 是被动关系，且动作发生在过去，用过去分词作后置定语。"
+    },
+    {
+      "id": 38,
+      "type": "SINGLE",
+      "stem": "His argument is based on a false ______ that prices will keep falling.",
+      "options": ["premise", "promise", "precise", "premium"],
+      "answer": "premise",
+      "explanation": "premise 表示「前提」；promise 是「承诺」，precise 是形容词「精确的」，premium 是「保险费、溢价」。"
+    },
+    {
+      "id": 39,
+      "type": "SINGLE",
+      "stem": "The new evidence ______ his innocence beyond doubt.",
+      "options": ["established", "installed", "insulated", "isolated"],
+      "answer": "established",
+      "explanation": "establish 表示「证实、确立」。install 是「安装」，insulate 是「绝缘」，isolate 是「隔离」。"
+    },
+    {
+      "id": 40,
+      "type": "SINGLE",
+      "stem": "The company aims to ______ its market share in Southeast Asia.",
+      "options": ["expand", "expend", "expire", "expose"],
+      "answer": "expand",
+      "explanation": "expand 表示「扩大」。expend 是「花费」，expire 是「到期」，expose 是「暴露」。"
+    },
+    {
+      "id": 41,
+      "type": "SINGLE",
+      "stem": "The results were ______ with our earlier expectations.",
+      "options": ["consistent", "persistent", "insistent", "resistant"],
+      "answer": "consistent",
+      "explanation": "be consistent with 表示「与……一致」。persistent 是「坚持的」，insistent 是「坚决的」，resistant 是「抵抗的」。"
+    },
+    {
+      "id": 42,
+      "type": "SINGLE",
+      "stem": "The policy may ______ serious consequences for small businesses.",
+      "options": ["entail", "detail", "retail", "retain"],
+      "answer": "entail",
+      "explanation": "entail 表示「必然涉及、带来」。detail 是「详述」，retail 是「零售」，retain 是「保留」。"
+    },
+    {
+      "id": 43,
+      "type": "SINGLE",
+      "stem": "The two approaches are not mutually ______; they can be combined.",
+      "options": ["exclusive", "excessive", "expensive", "expressive"],
+      "answer": "exclusive",
+      "explanation": "mutually exclusive 是固定说法，「互相排斥的」。excessive 是「过度的」，expensive 是「昂贵的」，expressive 是「富有表现力的」。"
+    },
+    {
+      "id": 44,
+      "type": "SINGLE",
+      "stem": "She ______ the mistake at once and corrected it before anyone noticed.",
+      "options": ["spotted", "stared", "glanced", "watched"],
+      "answer": "spotted",
+      "explanation": "spot 作动词表示「发现、注意到」，可直接跟宾语；stare / glance / watch 都不表示「发现错误」。"
+    },
+    {
+      "id": 45,
+      "type": "SINGLE",
+      "stem": "The manager asked for a ______ explanation of why the deadline was missed.",
+      "options": ["detailed", "detailing", "detail", "details"],
+      "answer": "detailed",
+      "explanation": "这里需要形容词修饰 explanation，detailed 表示「详细的」。"
+    }
+  ]
+}

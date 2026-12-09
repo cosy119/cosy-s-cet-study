@@ -10,6 +10,17 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%234f46e5'/%3E%3Ctext x='32' y='45' font-family='system-ui,-apple-system,sans-serif' font-size='38' font-weight='800' fill='white' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E"
     />
     <title>四六级学习台</title>
+    <script>
+      // 首屏前定主题，避免浅色闪一下再变暗
+      ;(function () {
+        try {
+          var mode = localStorage.getItem('cet-study-theme') || 'auto'
+          var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+          if (dark) document.documentElement.classList.add('dark')
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>

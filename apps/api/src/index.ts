@@ -122,10 +122,14 @@ app.put<{ Params: { key: string }; Body: { value?: string } }>(
 
 /** 超高频功能词，背词队列里排在最前面毫无意义 */
 const FUNCTION_WORDS = new Set(
-  'a an the and or but if of to in on at for with as is are was were be been being am do does did have has had i you he she it we they me him her us them my your his its our their this that these those not no so than then there here can could will would shall should may might must from by about into over up out off'.split(
-    ' ',
-  ),
+  (
+    'a an the and or but if of to in on at for with as is are was were be been being am do does did have has had i you he she it we they me him her us them my your his its our their this that these those not no so than then there here can could will would shall should may might must from by about into over up out off ' +
+    'more most one very many much such also only just even still all some any each every both other another same own well time year people thing things way lot lots'
+  ).split(' '),
 )
+
+/** 新词的档位优先级：先四级，再六级，最后才是高中及以前和雅思托福独有词 */
+const NEW_WORD_LEVELS = ['CET4', 'CET6', 'BASIC', 'IELTS', 'TOEFL']
 
 app.get<{
   Querystring: {
@@ -195,18 +199,41 @@ app.get<{ Querystring: { limit?: string; level?: string } }>('/api/review', asyn
     .split(',')
     .map((s) => s.trim().toUpperCase())
     .filter(Boolean)
+  const now = new Date()
+  const base = {
+    word: { notIn: [...FUNCTION_WORDS] },
+    ...(levels.length ? { tags: { some: { tag: { in: levels } } } } : {}),
+  }
 
-  const rows = await prisma.word.findMany({
-    where: {
-      word: { notIn: [...FUNCTION_WORDS] },
-      ...(levels.length ? { tags: { some: { tag: { in: levels } } } } : {}),
-      OR: [{ progress: { dueAt: { lte: new Date() } } }, { progress: { is: null } }],
-    },
+  // 先排到期复习词（按到期时间从早到晚），不够再补新词。
+  // 之前单纯按词频排序，首屏永远是最常见的 more / very 这类词，学习体验很差。
+  const due = await prisma.word.findMany({
+    where: { ...base, progress: { dueAt: { lte: now } } },
     include,
-    orderBy: [{ frequency: 'desc' }],
+    orderBy: [{ progress: { dueAt: 'asc' } }],
     take,
   })
-  return { items: rows.map(toDTO) }
+
+  let items = due.map((row) => ({ ...toDTO(row), isNew: false }))
+
+  // 新词按档位优先级取：四级 → 六级 → 基础 → 雅思/托福，档内按词频降序。
+  // 直接按词频排序会让 more / one / passage 这类词永远占满首屏，学不到考点词。
+  if (items.length < take) {
+    const levelsToTry = levels.length ? NEW_WORD_LEVELS.filter((lv) => levels.includes(lv)) : NEW_WORD_LEVELS
+    for (const lv of levelsToTry) {
+      const need = take - items.length
+      if (need <= 0) break
+      const fresh = await prisma.word.findMany({
+        where: { ...base, primaryLevel: lv, progress: { is: null } },
+        include,
+        orderBy: [{ frequency: 'desc' }, { id: 'asc' }],
+        take: need,
+      })
+      items = [...items, ...fresh.map((row) => ({ ...toDTO(row), isNew: true }))]
+    }
+  }
+
+  return { items }
 })
 
 app.get<{ Querystring: { limit?: string } }>('/api/wrong', async (request) => {
@@ -360,6 +387,7 @@ app.get('/api/questions', async () => {
       stem: q.stem,
       options: JSON.parse(q.optionsJson) as string[],
       answer: q.answer,
+      explanation: q.explanation ?? null,
     })),
   }
 })

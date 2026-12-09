@@ -18,10 +18,14 @@ type SettingRow = { key: string; value: unknown }
 
 /** 超高频功能词：背词队列里排最前面毫无意义，词库里仍然保留可查 */
 export const FUNCTION_WORDS = new Set(
-  'a an the and or but if of to in on at for with as is are was were be been being am do does did have has had i you he she it we they me him her us them my your his its our their this that these those not no so than then there here can could will would shall should may might must from by about into over up out off'.split(
-    ' ',
-  ),
+  (
+    'a an the and or but if of to in on at for with as is are was were be been being am do does did have has had i you he she it we they me him her us them my your his its our their this that these those not no so than then there here can could will would shall should may might must from by about into over up out off ' +
+    'more most one very many much such also only just even still all some any each every both other another same own well time year people thing things way lot lots'
+  ).split(' '),
 )
+
+/** 新词档位优先级：先四级，再六级，最后才是高中及以前和雅思托福独有词 */
+const NEW_WORD_RANK: Record<string, number> = { CET4: 0, CET6: 1, BASIC: 2, IELTS: 3, TOEFL: 3 }
 
 class CetDB extends Dexie {
   words!: Table<Word, number>
@@ -51,6 +55,11 @@ const ADVANCED_LEVELS = new Set(['IELTS', 'TOEFL'])
 
 const CORE_FILE = 'data/seed.json'
 const ADVANCED_FILE = 'data/seed.advanced.json'
+/**
+ * 内容版本：题目、短语这类「非进度」数据更新后，老库要能刷新。
+ * 和 seed.json 里的 version 保持一致，不一致时只重灌题目并更新计数，不动学习进度。
+ */
+const CONTENT_VERSION = '2.2.0'
 
 async function fetchSeed<T>(file: string): Promise<T> {
   const res = await fetch(`${import.meta.env.BASE_URL}${file}`)
@@ -73,6 +82,23 @@ async function ensureInit(): Promise<void> {
         // 老版本是一次性灌全量 seed.json 的，升级后补一个标记，避免重复下载
         const adv = await db.settings.get('advancedLoaded')
         if (!adv) await db.settings.put({ key: 'advancedLoaded', value: true })
+
+        // 内容版本变了（比如题库从 5 题扩到 45 题）：只刷题目与计数，进度保留
+        const stored = await db.settings.get('seedVersion')
+        if (stored?.value !== CONTENT_VERSION) {
+          try {
+            const seed = await fetchSeed<SeedFile>(CORE_FILE)
+            await db.transaction('rw', db.questions, db.settings, async () => {
+              await db.questions.clear()
+              await db.questions.bulkPut(seed.questions ?? [])
+              await db.settings.put({ key: 'seedVersion', value: seed.version })
+              if (seed.levelCounts) await db.settings.put({ key: 'levelCounts', value: seed.levelCounts })
+              if (seed.totalWords) await db.settings.put({ key: 'totalWords', value: seed.totalWords })
+            })
+          } catch {
+            /* 离线或静态文件缺失时不阻塞，下次再刷 */
+          }
+        }
         return
       }
 
@@ -217,17 +243,40 @@ export function createBrowserStore(): StudyStore {
       const byId = new Map(progress.map((p) => [p.wordId, p]))
       const now = new Date().toISOString()
 
-      const rows = (await db.words.toArray())
-        .filter((w) => {
-          if (FUNCTION_WORDS.has(w.word)) return false
-          if (levels.length && !(w.tags ?? []).some((t) => levels.includes(t))) return false
-          const p = byId.get(w.id)
-          return !p || p.dueAt <= now
-        })
-        .sort((a, b) => b.frequency - a.frequency)
-        .slice(0, limit)
+      const rows = (await db.words.toArray()).filter((w) => {
+        if (FUNCTION_WORDS.has(w.word)) return false
+        if (levels.length && !(w.tags ?? []).some((t) => levels.includes(t))) return false
+        const p = byId.get(w.id)
+        return !p || p.dueAt <= now
+      })
 
-      return { items: rows }
+      // 到期复习词优先（越早到期越靠前），剩余名额再给词频最高的新词
+      const due = rows
+        .filter((w) => byId.has(w.id))
+        .sort((a, b) => (byId.get(a.id)?.dueAt ?? '').localeCompare(byId.get(b.id)?.dueAt ?? ''))
+        .slice(0, limit)
+      // 到期复习词优先（越早到期越靠前），剩余名额再给新词。
+      // 新词先按「档位匹配」排：选了雅思就优先 primaryLevel=IELTS 的词，
+      // 否则四级词只要带雅思标签也会挤到最前面，看起来像选错了档。
+      const fresh = rows
+        .filter((w) => !byId.has(w.id))
+        .sort((a, b) => {
+          const rank = (w: (typeof rows)[number]) => {
+            const p = w.primaryLevel ?? 'BASIC'
+            const i = levels.indexOf(p)
+            if (i >= 0) return i
+            return levels.length + (NEW_WORD_RANK[p] ?? 2)
+          }
+          return rank(a) - rank(b) || b.frequency - a.frequency
+        })
+        .slice(0, Math.max(0, limit - due.length))
+
+      return {
+        items: [
+          ...due.map((w) => ({ ...w, isNew: false })),
+          ...fresh.map((w) => ({ ...w, isNew: true })),
+        ],
+      }
     },
 
     async wrong(limit = 50) {

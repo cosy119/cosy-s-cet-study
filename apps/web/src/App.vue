@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useStudyStore } from './stores/study'
 
@@ -35,7 +35,7 @@ const navGroups = [
     label: '考试',
     items: [
       { path: '/exam', label: '模考中心', icon: '考' },
-      { path: '/papers', label: '真题模拟', icon: '卷' },
+      { path: '/papers', label: '模拟套卷', icon: '卷' },
       { path: '/questions', label: '本地题库', icon: '题' },
       { path: '/review', label: '错词本', icon: '错' },
     ],
@@ -53,23 +53,57 @@ const title = computed(() => (route.meta.title as string) || '四六级学习台
 const subtitle = computed(() => (route.meta.subtitle as string) || '把词库、记忆、训练和统计放在同一个学习台里。')
 const group = computed(() => (route.meta.group as string) || '学习台')
 const modeText = computed(() => (study.mode === 'api' ? '本地 API + SQLite' : 'Pages 静态模式'))
+const modeShort = computed(() => (study.mode === 'api' ? '本地 API' : '静态模式'))
 const modeHint = computed(() =>
   study.mode === 'api' ? '数据写入本机 SQLite 文件' : '数据保存在当前浏览器 IndexedDB',
 )
 
-onMounted(() => study.init())
+/** 窄屏抽屉：≤760px 才生效，桌面端始终展开 */
+const navOpen = ref(false)
+
+function closeNav() {
+  navOpen.value = false
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && navOpen.value) closeNav()
+}
+
+watch(
+  () => route.path,
+  () => closeNav(),
+)
+
+watch(navOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
+onMounted(() => {
+  study.init()
+  window.addEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  document.body.style.overflow = ''
+})
 </script>
 
 <template>
   <div class="app-shell">
-    <aside class="sidebar">
-      <router-link to="/" class="brand">
-        <span class="brand-mark">C</span>
-        <span class="brand-copy">
-          <strong>CET Study</strong>
-          <small>四六级综合学习台</small>
-        </span>
-      </router-link>
+    <div v-if="navOpen" class="nav-scrim" @click="closeNav"></div>
+
+    <aside class="sidebar" :class="{ open: navOpen }">
+      <div class="sidebar-head">
+        <router-link to="/" class="brand" @click="closeNav">
+          <span class="brand-mark">C</span>
+          <span class="brand-copy">
+            <strong>CET Study</strong>
+            <small>四六级综合学习台</small>
+          </span>
+        </router-link>
+        <button class="nav-close" type="button" aria-label="关闭菜单" @click="closeNav">✕</button>
+      </div>
 
       <nav class="nav-groups">
         <div v-for="groupItem in navGroups" :key="groupItem.label" class="nav-group">
@@ -99,16 +133,26 @@ onMounted(() => study.init())
 
     <div class="workspace">
       <header class="topbar">
-        <div class="topbar-copy">
-          <div class="breadcrumb">CET STUDY <span>/</span> {{ group }}</div>
-          <h1>{{ title }}</h1>
-          <p>{{ subtitle }}</p>
+        <div class="topbar-lead">
+          <button class="menu-button" type="button" aria-label="打开菜单" @click="navOpen = true">
+            <span class="menu-icon">☰</span>
+            <span>菜单</span>
+          </button>
+          <div class="topbar-copy">
+            <div class="breadcrumb">CET STUDY <span>/</span> {{ group }}</div>
+            <h1>{{ title }}</h1>
+            <p>{{ subtitle }}</p>
+          </div>
         </div>
 
         <div class="topbar-actions">
-          <span class="status-pill"><i class="status-dot"></i>{{ modeText }}</span>
+          <span class="status-pill">
+            <i class="status-dot"></i>
+            <span class="pill-full">{{ modeText }}</span>
+            <span class="pill-short">{{ modeShort }}</span>
+          </span>
           <span class="status-pill">连续 {{ study.stats?.streakDays ?? 0 }} 天</span>
-          <span class="status-pill">今日 {{ study.stats?.todayReviews ?? 0 }} 次</span>
+          <span class="status-pill pill-reviews">今日 {{ study.stats?.todayReviews ?? 0 }} 次</span>
           <router-link to="/settings" class="icon-button" title="设置与备份">设</router-link>
         </div>
       </header>
@@ -130,6 +174,7 @@ onMounted(() => study.init())
 .sidebar {
   position: sticky;
   top: 0;
+  z-index: 40;
   display: flex;
   flex: 0 0 252px;
   flex-direction: column;
@@ -143,15 +188,38 @@ onMounted(() => study.init())
   border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+.sidebar-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nav-close {
+  display: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: #c7d2fe;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
 .brand {
   display: flex;
+  flex: 1;
   gap: 11px;
   align-items: center;
+  min-width: 0;
   padding: 4px 8px 22px;
 }
 
 .brand-mark {
   display: grid;
+  flex: 0 0 42px;
   width: 42px;
   height: 42px;
   color: #fff;
@@ -183,23 +251,29 @@ onMounted(() => study.init())
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 
 .nav-groups::-webkit-scrollbar {
-  display: none;
+  width: 4px;
+}
+
+.nav-groups::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
 }
 
 .nav-group {
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .nav-label {
   padding: 0 12px 7px;
-  color: #6f819a;
-  font-size: 10px;
+  color: #8496ae;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
 }
 
 .nav-item {
@@ -233,7 +307,7 @@ onMounted(() => study.init())
   width: 24px;
   height: 24px;
   color: #a5b4fc;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   background: rgba(255, 255, 255, 0.07);
   border-radius: 8px;
@@ -258,7 +332,7 @@ onMounted(() => study.init())
 
 .mode-label {
   display: block;
-  color: #7f91aa;
+  color: #8496ae;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -281,9 +355,17 @@ onMounted(() => study.init())
 .side-note {
   padding: 10px 4px 0;
   margin: 0;
-  color: #64748b;
-  font-size: 9px;
+  color: #7b8ca3;
+  font-size: 10px;
   line-height: 1.6;
+}
+
+.nav-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(8, 15, 28, 0.55);
+  backdrop-filter: blur(2px);
 }
 
 .workspace {
@@ -297,6 +379,34 @@ onMounted(() => study.init())
   align-items: flex-start;
   justify-content: space-between;
   padding: 28px 32px 18px;
+}
+
+.topbar-lead {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.menu-button {
+  display: none;
+  flex: 0 0 auto;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.menu-icon {
+  font-size: 14px;
+  line-height: 1;
 }
 
 .breadcrumb {
@@ -326,7 +436,8 @@ onMounted(() => study.init())
 
 .topbar-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
   gap: 8px;
   align-items: center;
   justify-content: flex-end;
@@ -341,10 +452,14 @@ onMounted(() => study.init())
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
-  background: rgba(255, 255, 255, 0.82);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 999px;
   box-shadow: var(--shadow-sm);
+}
+
+.pill-short {
+  display: none;
 }
 
 .status-dot {
@@ -357,12 +472,13 @@ onMounted(() => study.init())
 
 .icon-button {
   display: grid;
+  flex: 0 0 auto;
   width: 34px;
   height: 34px;
   color: var(--brand);
   font-size: 11px;
   font-weight: 800;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 11px;
   box-shadow: var(--shadow-sm);
@@ -395,57 +511,92 @@ onMounted(() => study.init())
   }
 }
 
+@media (max-width: 900px) {
+  .pill-reviews {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .app-shell {
     display: block;
   }
 
+  /* 抽屉：默认移出视口，点菜单滑出，分组标签和 20 个入口都在 */
   .sidebar {
-    position: static;
-    width: 100%;
-    height: auto;
-    padding: 16px;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    width: 274px;
+    height: 100vh;
+    padding: 18px 14px 14px;
     overflow: hidden;
+    transform: translateX(-104%);
+    transition: transform 220ms ease;
+  }
+
+  .sidebar.open {
+    transform: none;
+    box-shadow: 24px 0 60px rgba(8, 15, 28, 0.35);
+  }
+
+  .nav-close {
+    display: grid;
+    place-items: center;
   }
 
   .brand {
-    padding-bottom: 14px;
+    padding-bottom: 16px;
   }
 
   .nav-groups {
-    display: flex;
-    width: 100%;
-    max-width: 100%;
-    gap: 14px;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow-y: auto;
   }
 
-  .nav-group {
-    display: flex;
-    flex: 0 0 auto;
-    gap: 5px;
-    align-items: center;
-    margin: 0;
+  .nav-label {
+    padding-top: 2px;
   }
 
-  .nav-label,
   .sidebar-footer {
     display: none;
   }
 
-  .nav-item {
-    flex: 0 0 auto;
-    margin: 0;
-    white-space: nowrap;
+  .menu-button {
+    display: inline-flex;
   }
 
   .topbar {
-    padding: 22px 18px 14px;
+    padding: 20px 18px 14px;
   }
 
   .content {
     padding: 0 18px 30px;
+  }
+}
+
+@media (max-width: 560px) {
+  .pill-full {
+    display: none;
+  }
+
+  .pill-short {
+    display: inline;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .status-pill {
+    padding: 7px 9px;
+  }
+}
+
+@media (max-width: 420px) {
+  .menu-button span:last-child {
+    display: none;
   }
 }
 </style>

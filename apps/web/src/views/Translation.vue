@@ -356,7 +356,7 @@ onMounted(async () => {
 .mode-switch {
   display: inline-flex;
   padding: 4px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: var(--shadow-sm);
@@ -442,7 +442,7 @@ onMounted(async () => {
   color: var(--brand);
   font-size: 11px;
   font-weight: 700;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid #c7d2fe;
   border-radius: 999px;
   cursor: pointer;
@@ -500,13 +500,13 @@ onMounted(async () => {
 .compare-block {
   padding: 12px 14px;
   margin-bottom: 10px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 11px;
 }
 
 .compare-block.reference {
-  background: #f6fefb;
+  background: var(--tint-ok);
   border-color: #d1fae5;
 }
 
@@ -626,7 +626,7 @@ onMounted(async () => {
   color: var(--text-2);
   font-size: 11px;
   font-weight: 700;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 9px;
   cursor: pointer;

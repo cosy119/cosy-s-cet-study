@@ -101,7 +101,7 @@ onMounted(async () => {
             :class="{ active: cefr === c.key }"
             @click="cefr = cefr === c.key ? '' : c.key"
           >
-            {{ c.key }} <span class="chip-count">{{ c.count }}</span>
+            {{ c.key }} <span class="chip-count">{{ c.count.toLocaleString() }}</span>
           </button>
         </div>
         <div class="chip-row">
@@ -115,7 +115,7 @@ onMounted(async () => {
             :class="{ active: topic === t.key }"
             @click="topic = topic === t.key ? '' : t.key"
           >
-            {{ t.key }} <span class="chip-count">{{ t.count }}</span>
+            {{ t.key }} <span class="chip-count">{{ t.count.toLocaleString() }}</span>
           </button>
         </div>
       </div>

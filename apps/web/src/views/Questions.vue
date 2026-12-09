@@ -56,7 +56,7 @@ function reset() {
         <span class="summary-label">当前得分</span>
         <strong>{{ scoreText }}</strong>
       </div>
-      <p>示例题用于验证判分和错题流程；后续可导入用户合法持有的题库。</p>
+      <p>自建题库，覆盖词汇辨析、固定搭配与语法；交卷后显示正确答案与解析，不含任何版权真题。</p>
     </section>
 
     <section class="question-list">
@@ -75,7 +75,11 @@ function reset() {
         <div v-if="submitted" class="answer-line">
           <span>正确答案</span>
           <strong>{{ q.answer }}</strong>
+          <span class="your-answer" :class="picked[q.id] === q.answer ? 'ok' : 'bad'">
+            {{ picked[q.id] ? `你选了 ${picked[q.id]}` : '未作答' }}
+          </span>
         </div>
+        <p v-if="submitted && q.explanation" class="explain">{{ q.explanation }}</p>
       </article>
     </section>
 
@@ -201,7 +205,7 @@ function reset() {
   color: var(--muted);
   font-size: 9px;
   font-weight: 800;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 6px;
   place-items: center;
@@ -224,6 +228,35 @@ function reset() {
 .answer-line strong {
   color: var(--green);
   font-size: 12px;
+}
+
+.your-answer {
+  margin-left: auto;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.your-answer.ok {
+  color: #0f766e;
+  background: #ccfbf1;
+}
+
+.your-answer.bad {
+  color: #b42318;
+  background: #fee4e2;
+}
+
+.explain {
+  padding: 9px 11px;
+  margin: 10px 0 0;
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.75;
+  background: var(--surface-soft);
+  border-left: 3px solid var(--brand);
+  border-radius: 0 9px 9px 0;
 }
 
 @media (max-width: 800px) {

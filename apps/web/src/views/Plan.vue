@@ -514,7 +514,7 @@ onMounted(async () => {
   color: #0f172a;
   font-size: 11px;
   font-weight: 800;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid transparent;
   border-radius: 999px;
   cursor: pointer;

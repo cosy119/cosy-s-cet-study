@@ -19,7 +19,8 @@
     "db:seed": "tsx scripts/import-words.ts",
     "export:seed": "tsx scripts/export-seed.ts",
     "smoke": "tsx scripts/smoke-test.ts",
-    "verify:ui": "node scripts/verify-ui.mjs"
+    "verify:ui": "node scripts/verify-ui.mjs",
+    "db:clean-verify": "tsx scripts/clean-verify.ts"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
