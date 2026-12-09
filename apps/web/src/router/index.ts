@@ -14,7 +14,7 @@ export const router = createRouter({
       path: '/modules',
       name: 'modules',
       component: () => import('../views/Modules.vue'),
-      meta: { title: '学习路径', subtitle: '13 个模块怎么排优先级，以及每个 GitHub 资源接在哪一层。', group: '学习' },
+      meta: { title: '学习路径', subtitle: '17 个模块怎么排优先级，以及每个 GitHub 资源接在哪一层。', group: '学习' },
     },
     {
       path: '/study',
@@ -39,6 +39,12 @@ export const router = createRouter({
       name: 'sentences',
       component: () => import('../views/Sentences.vue'),
       meta: { title: '好句库', subtitle: '按 CEFR 难度和话题筛选，朗读整句练语感。', group: '学习' },
+    },
+    {
+      path: '/grammar',
+      name: 'grammar',
+      component: () => import('../views/Grammar.vue'),
+      meta: { title: '语法句式', subtitle: '12 个专题：要点、正误对比、配套练习，覆盖写作与翻译高频语法点。', group: '学习' },
     },
     {
       path: '/typing',
@@ -81,6 +87,12 @@ export const router = createRouter({
       name: 'exam',
       component: () => import('../views/Exam.vue'),
       meta: { title: '模考中心', subtitle: '按级别从 13,696 词自动组卷，计时答题卡、交卷判分、错题自动入库。', group: '考试' },
+    },
+    {
+      path: '/papers',
+      name: 'papers',
+      component: () => import('../views/Papers.vue'),
+      meta: { title: '真题模拟', subtitle: '四级 / 六级各一套完整模拟卷：选词填空、仔细阅读、翻译、写作，含解析。', group: '考试' },
     },
     {
       path: '/questions',

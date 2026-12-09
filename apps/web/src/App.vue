@@ -16,6 +16,7 @@ const navGroups = [
       { path: '/wordbook', label: '词库浏览', icon: '库' },
       { path: '/phrases', label: '短语与搭配', icon: '搭' },
       { path: '/sentences', label: '好句库', icon: '句' },
+      { path: '/grammar', label: '语法句式', icon: '法' },
     ],
   },
   {
@@ -33,6 +34,7 @@ const navGroups = [
     label: '考试',
     items: [
       { path: '/exam', label: '模考中心', icon: '考' },
+      { path: '/papers', label: '真题模拟', icon: '卷' },
       { path: '/questions', label: '本地题库', icon: '题' },
       { path: '/review', label: '错词本', icon: '错' },
     ],

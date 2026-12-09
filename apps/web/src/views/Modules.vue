@@ -9,6 +9,7 @@ const activeModules = computed(() => [
   { path: '/wordbook', icon: '库', title: '词库浏览', desc: '五档分级筛选，含搭配、辨析、英美音标', meta: '13,696 词' },
   { path: '/phrases', icon: '搭', title: '短语与搭配', desc: '动词短语、介词短语、固定搭配、习语', meta: '23,337 条' },
   { path: '/sentences', icon: '句', title: '好句库', desc: '按 CEFR 与话题筛选，朗读整句', meta: '7,297 句' },
+  { path: '/grammar', icon: '法', title: '语法句式', desc: '12 个专题：要点、正误对比、配套练习', meta: '12 专题' },
   { path: '/typing', icon: '打', title: '打字听写', desc: '看词打字、听音拼写、即时纠错', meta: '已上线' },
   { path: '/listening', icon: '听', title: '精听训练', desc: '逐句听写，逐词比对命中率', meta: '可调语速' },
   { path: '/reading', icon: '读', title: '阅读精读', desc: '任意英文按词库标注生词、点词入库', meta: '整库标注' },
@@ -16,6 +17,7 @@ const activeModules = computed(() => [
   { path: '/writing', icon: '写', title: '写作训练', desc: '三类模板 + 作文万能句 + 六项自查', meta: '150 条万能句' },
   { path: '/pronounce', icon: '音', title: '发音跟读', desc: '录音回放 + 识别评分，逐词比对', meta: '本地录音' },
   { path: '/exam', icon: '考', title: '模考中心', desc: '自动组卷、计时答题卡、交卷判分', meta: '3 种题型' },
+  { path: '/papers', icon: '卷', title: '真题模拟', desc: '四级 / 六级完整模拟卷，含解析与范文', meta: '2 套卷' },
   { path: '/questions', icon: '题', title: '本地题库', desc: '自制示例题，客观题自动判分', meta: '5 道示例' },
   { path: '/review', icon: '错', title: '错词本', desc: '按错误次数排序，优先复习', meta: '已上线' },
   { path: '/stats', icon: '图', title: '学习统计', desc: '14 天趋势、结果分布、分类统计', meta: 'ECharts' },
@@ -58,7 +60,7 @@ const sources = [
         </p>
       </div>
       <div class="roadmap-stats">
-        <div><strong>15</strong><span>已上线模块</span></div>
+        <div><strong>17</strong><span>已上线模块</span></div>
         <div><strong>6</strong><span>规划模块</span></div>
         <div><strong>11</strong><span>资源接入点</span></div>
       </div>

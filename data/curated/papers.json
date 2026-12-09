@@ -1,0 +1,535 @@
+{
+  "version": "1.0.0",
+  "note": "全部为按历年四六级真题题型、题材与难度自建的模拟卷，不含真题原文。可自由使用。",
+  "papers": [
+    {
+      "id": "cet4-mock-01",
+      "level": "CET4",
+      "title": "四级模拟卷 01",
+      "subtitle": "手机与课堂 / 修理咖啡馆 / 睡眠与记忆 / 中国茶",
+      "minutes": 40,
+      "sections": [
+        {
+          "id": "cloze",
+          "type": "BANKED_CLOZE",
+          "title": "Section A 选词填空",
+          "desc": "从 15 个选项中选 10 个填入空白，每词只用一次。",
+          "score": 10,
+          "bank": [
+            "purpose",
+            "divided",
+            "access",
+            "optimistic",
+            "responsibility",
+            "strategy",
+            "records",
+            "make",
+            "slightly",
+            "sharpen",
+            "budget",
+            "honest",
+            "resist",
+            "permanent",
+            "gradually"
+          ],
+          "passage": "Every morning, millions of students reach for their phones before they reach for a book. A survey of 1,200 university students found that nearly 70 percent use a phone for study at least once a day. The most common (1) ______ is looking up an unfamiliar word, followed by watching short lectures and checking a timetable. Teachers are (2) ______ about the trend. Some point out that the same device which helps students (3) ______ information also makes it easier to lose focus. Others are more (4) ______, arguing that the phone is simply a tool and that the (5) ______ lies with the user. What both sides agree on is that students need clear rules. One (6) ______ is to keep the phone face down during a lecture and to check it only at fixed times. Another is to use an app that (7) ______ how long the screen has been on. Small changes like these can (8) ______ a real difference. Researchers who followed the students for a whole term found that those who set limits did (9) ______ better in their exams than those who did not. The lesson is simple: a phone can either (10) ______ attention or steal it.",
+          "blanks": [
+            {
+              "no": 1,
+              "answer": "purpose",
+              "explain": "the most common purpose 最常见的目的，purpose 作名词被 common 修饰。"
+            },
+            {
+              "no": 2,
+              "answer": "divided",
+              "explain": "be divided about 对……看法不一，固定表达。"
+            },
+            {
+              "no": 3,
+              "answer": "access",
+              "explain": "access information 获取信息，access 作动词直接带宾语。"
+            },
+            {
+              "no": 4,
+              "answer": "optimistic",
+              "explain": "more optimistic 与前句 Some 的否定态度形成对比，Others 表转折。"
+            },
+            {
+              "no": 5,
+              "answer": "responsibility",
+              "explain": "the responsibility lies with sb 责任在于某人。"
+            },
+            {
+              "no": 6,
+              "answer": "strategy",
+              "explain": "One strategy is to... 一种办法是……，后文 Another is 呼应。"
+            },
+            {
+              "no": 7,
+              "answer": "records",
+              "explain": "定语从句 that records... 主语是 an app，第三人称单数。"
+            },
+            {
+              "no": 8,
+              "answer": "make",
+              "explain": "make a difference 产生影响，固定搭配。"
+            },
+            {
+              "no": 9,
+              "answer": "slightly",
+              "explain": "修饰比较级 better，需要程度副词。"
+            },
+            {
+              "no": 10,
+              "answer": "sharpen",
+              "explain": "与 steal 并列，either...or 后接动词原形。"
+            }
+          ]
+        },
+        {
+          "id": "reading",
+          "type": "READING",
+          "title": "Section B 仔细阅读",
+          "desc": "两篇文章，每篇 5 题，每题 2 分。",
+          "score": 20,
+          "passages": [
+            {
+              "id": "p1",
+              "heading": "Passage One",
+              "text": "On a Saturday morning in a community centre in Amsterdam, a dozen people are sitting around a table with broken toasters, torn jackets and silent radios. Nobody is paying. They are at a repair cafe, one of more than 2,500 such gatherings that now take place worldwide. The idea is simple: volunteers with practical skills help visitors fix household items that would otherwise be thrown away.\n\nThe first repair cafe opened in 2009 in a small theatre in Amsterdam. Its founder, Martine Postma, was tired of seeing usable objects sent to landfill because a five-euro part had failed. She expected a handful of neighbours to turn up. Instead, the room was full within an hour. Today the model has spread to more than thirty countries, and local groups run their own versions with little central control.\n\nThe environmental case is easy to state. Manufacturing a new toaster requires mining metal, shaping plastic and shipping the finished product, all of which produce emissions. Repairing an old one usually does not. Yet the movement's founders insist that the social benefit matters just as much. Visitors sit beside volunteers and watch the repair happen, which turns a private problem into a shared activity. Older volunteers pass on skills that are rarely taught in schools. Many visitors come back, not because something else has broken, but because they enjoy the conversation.\n\nRepair cafes are not a complete answer to waste. A volunteer cannot fix a sealed battery or a cracked screen held together with glue. Manufacturers increasingly design products that are difficult to open, and spare parts may not exist. Some campaigners argue that the real battle must be fought in law, through rules that require devices to be repairable. Still, the cafes do something that legislation cannot: they change how people think about their possessions. Once you have watched someone open the back of your own kettle, throwing it away feels less like a habit and more like a decision.",
+              "questions": [
+                {
+                  "no": 1,
+                  "stem": "What is the main purpose of a repair cafe?",
+                  "options": [
+                    "To help people repair broken household items for free.",
+                    "To sell second-hand household goods at low prices.",
+                    "To train professional repair workers for factories.",
+                    "To persuade governments to ban plastic products."
+                  ],
+                  "answer": "A",
+                  "explain": "首段点明 Nobody is paying，志愿者帮访客修理家中物品，故选 A。B 卖二手货、C 培训工人、D 游说政府均无依据。"
+                },
+                {
+                  "no": 2,
+                  "stem": "What surprised Martine Postma about the first event?",
+                  "options": [
+                    "It attracted far more people than she had expected.",
+                    "It was supported by the local government.",
+                    "It made a large profit in a single day.",
+                    "It was reported by international media."
+                  ],
+                  "answer": "A",
+                  "explain": "原文 She expected a handful of neighbours to turn up. Instead, the room was full within an hour，说明人数远超预期。"
+                },
+                {
+                  "no": 3,
+                  "stem": "According to the passage, what social benefit do repair cafes bring?",
+                  "options": [
+                    "They teach practical skills and create shared activity.",
+                    "They reduce the cost of public education.",
+                    "They help volunteers find paid jobs.",
+                    "They replace traditional community centres."
+                  ],
+                  "answer": "A",
+                  "explain": "第三段 Older volunteers pass on skills 与 turns a private problem into a shared activity 直接对应 A。"
+                },
+                {
+                  "no": 4,
+                  "stem": "Why are repair cafes described as an incomplete answer to waste?",
+                  "options": [
+                    "Some products are designed in ways that make repair impossible.",
+                    "Volunteers are not skilled enough to fix most items.",
+                    "Visitors usually refuse to pay for spare parts.",
+                    "The movement has stopped growing in recent years."
+                  ],
+                  "answer": "A",
+                  "explain": "第四段 sealed battery、cracked screen held together with glue、difficult to open、spare parts may not exist，都指向设计导致的不可修。"
+                },
+                {
+                  "no": 5,
+                  "stem": "What does the author suggest the cafes achieve that laws cannot?",
+                  "options": [
+                    "They change people's attitude towards their possessions.",
+                    "They provide cheaper goods than manufacturers do.",
+                    "They force companies to offer longer guarantees.",
+                    "They collect accurate data on household waste."
+                  ],
+                  "answer": "A",
+                  "explain": "末句 they change how people think about their possessions 与 A 对应。"
+                }
+              ]
+            },
+            {
+              "id": "p2",
+              "heading": "Passage Two",
+              "text": "Students often believe that the best way to prepare for an exam is to stay up late. The habit is so common that it has a name: cramming. Yet a large body of research suggests that this strategy works against the very goal it is meant to serve, because memory depends on sleep more than most people realise.\n\nDuring deep sleep, the brain replays patterns of activity that were recorded during the day. These replays are not random. They tend to reproduce the sequences that were repeated most often while the person was awake, and they occur mostly in the hippocampus, a structure deep in the brain that is essential for forming new memories. Over time, the replayed patterns are transferred to the cortex, where they become more stable and less easily disturbed. In other words, the material you studied in the evening is quietly moved into long-term storage while you are asleep.\n\nSleep also affects how much attention you can bring to new material. After a night of only four hours, students in one experiment performed about as well on a memory task as students who had not slept at all, even though they felt reasonably awake. Their own sense of being alert was a poor guide to their actual performance, a finding that has obvious implications for anyone who decides to keep studying because they feel fine.\n\nNone of this means that students should study less. It means that the timing matters. Spacing study across several days and finishing at a reasonable hour produces better results than a single long session that ends at three in the morning. Reviewing difficult material shortly before sleep appears to be especially effective, because the brain then has the whole night to work on it. The practical advice is unglamorous but reliable: close the book, go to bed, and let the night shift do its work.",
+              "questions": [
+                {
+                  "no": 1,
+                  "stem": "What does the passage say about cramming?",
+                  "options": [
+                    "It may harm the goal students are trying to achieve.",
+                    "It is the most efficient way to memorise facts.",
+                    "It works well only for students who sleep enough.",
+                    "It has been proved useless by recent studies."
+                  ],
+                  "answer": "A",
+                  "explain": "首段 works against the very goal it is meant to serve，即与目标相反，故选 A。注意 D 说过头了，文中说的是 strategy 有问题，不是完全无用。"
+                },
+                {
+                  "no": 2,
+                  "stem": "What happens to newly learned material during deep sleep?",
+                  "options": [
+                    "It is gradually moved to a more stable storage area.",
+                    "It is deleted unless it is reviewed the next morning.",
+                    "It is stored in the hippocampus permanently.",
+                    "It is mixed with memories from early childhood."
+                  ],
+                  "answer": "A",
+                  "explain": "第二段 transferred to the cortex, where they become more stable，A 为同义转述。C 与原文相反。"
+                },
+                {
+                  "no": 3,
+                  "stem": "What did the experiment with four hours of sleep reveal?",
+                  "options": [
+                    "Students cannot judge their own alertness accurately.",
+                    "Students perform better when they feel sleepy.",
+                    "Memory tasks are unreliable measures of ability.",
+                    "Four hours of sleep is enough for most students."
+                  ],
+                  "answer": "A",
+                  "explain": "第三段 Their own sense of being alert was a poor guide to their actual performance，对应 A。"
+                },
+                {
+                  "no": 4,
+                  "stem": "What does the author recommend?",
+                  "options": [
+                    "Studying difficult material shortly before going to bed.",
+                    "Studying as much as possible in one long session.",
+                    "Reviewing everything immediately after waking up.",
+                    "Avoiding all study in the evening."
+                  ],
+                  "answer": "A",
+                  "explain": "末段 Reviewing difficult material shortly before sleep appears to be especially effective。B 与原文相反，D 过度推断。"
+                },
+                {
+                  "no": 5,
+                  "stem": "What is the author's attitude towards the value of sleep for learning?",
+                  "options": [
+                    "Convinced and practical.",
+                    "Doubtful and cautious.",
+                    "Indifferent and neutral.",
+                    "Sceptical but amused."
+                  ],
+                  "answer": "A",
+                  "explain": "全文用 a large body of research 支撑，末段给出明确可行的建议，态度是确信且务实。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "translate",
+          "type": "TRANSLATE",
+          "title": "Section C 翻译",
+          "desc": "将下面的中文段落译成英文，尽量使用本卷出现的表达。",
+          "score": 15,
+          "prompt": "中国是茶的故乡。几千年来，茶不仅是一种饮品，更是一种生活方式。中国人喝茶讲究环境、器具和心情。客人来访时，主人常常先奉上一杯热茶，以示欢迎。如今，茶馆遍布城乡，年轻人也开始用新的方式品味古老的茶文化。",
+          "reference": "China is the homeland of tea. For thousands of years, tea has been not merely a drink but a way of life. When Chinese people drink tea, they care about the setting, the utensils and the mood. When guests arrive, the host often offers a cup of hot tea first as a sign of welcome. Today, tea houses can be found in both cities and the countryside, and young people have begun to enjoy the ancient tea culture in new ways.",
+          "keywords": [
+            "homeland",
+            "not merely",
+            "way of life",
+            "utensils",
+            "mood",
+            "as a sign of",
+            "tea houses",
+            "countryside",
+            "ancient"
+          ]
+        },
+        {
+          "id": "write",
+          "type": "WRITE",
+          "title": "Section D 写作",
+          "desc": "120–180 词，三段式。",
+          "score": 15,
+          "prompt": "Suppose your university is collecting students' opinions on whether mobile phones should be banned in classrooms. Write an essay to state your view. You should write at least 120 words but no more than 180 words.",
+          "words": 120,
+          "outline": [
+            "开头：点明争议，给出你的立场（不必一刀切）",
+            "主体：手机的真实用途 + 分心风险，各举一例",
+            "结尾：提出可执行的做法（分场景管理，而非全面禁止）"
+          ],
+          "sample": "Whether mobile phones should be banned in classrooms has become a heated topic on campus. In my view, a total ban is neither practical nor necessary; what we need is clear, scene-based rules.\n\nOn the one hand, a phone is a genuine study tool. When a lecturer mentions an unfamiliar term, a student can look it up in seconds and follow the rest of the class instead of falling behind. On the other hand, the same device is a powerful source of distraction. A single notification can break concentration for several minutes, and those minutes add up over a whole term.\n\nThe solution, therefore, lies in management rather than prohibition. Phones could stay in bags during lectures but be allowed in seminars and labs where research is required. Teachers can also set aside two minutes in the middle of a long class for students to check messages, so that nobody feels the need to check secretly. Rules of this kind respect both the usefulness of the tool and the reality of human attention."
+        }
+      ]
+    },
+    {
+      "id": "cet6-mock-01",
+      "level": "CET6",
+      "title": "六级模拟卷 01",
+      "subtitle": "算法与判断 / 城市韧性 / 记忆的可塑性 / 中国园林",
+      "minutes": 45,
+      "sections": [
+        {
+          "id": "cloze",
+          "type": "BANKED_CLOZE",
+          "title": "Section A 选词填空",
+          "desc": "从 15 个选项中选 10 个填入空白，每词只用一次。",
+          "score": 10,
+          "bank": [
+            "delegated",
+            "scrutiny",
+            "plausible",
+            "transparent",
+            "reinforce",
+            "accountability",
+            "opaque",
+            "margin",
+            "unintended",
+            "justify",
+            "bias",
+            "reconcile",
+            "ambiguous",
+            "arbitrary",
+            "oversight"
+          ],
+          "passage": "As automated systems take on more decisions, the question of who answers for them becomes urgent. A bank that refuses a loan, a hospital that ranks patients, a court that recommends a sentence: in each case a human being is affected by a calculation nobody in the room performed. Defenders argue that such systems are more consistent than people, and that consistency is itself a form of fairness. Critics reply that consistency in the service of a flawed rule merely (1) ______ the flaw at scale.\n\nThe difficulty is that many of these systems are (2) ______ by design. Their weights are proprietary, their training data are not published, and even their designers may be unable to explain a particular output. When a decision cannot be explained, the affected person has no way to challenge it, and (3) ______ quietly disappears. Regulators have begun to respond. Some require that high-stakes systems be (4) ______ enough for an outside expert to audit; others demand that a human being retain meaningful (5) ______ over every refusal.\n\nNeither rule is easy to enforce. A system can be perfectly auditable and still be incomprehensible to the person it judges, and a nominal reviewer who approves thousands of cases a day offers no real (6) ______. What seems more (7) ______ is to require that the criteria themselves be stated in advance, in language a layperson can follow. If a bank cannot say in plain words why a loan was refused, the problem is not the algorithm but the policy behind it. Framing the issue this way has an (8) ______ benefit: it moves the argument from the technical to the political, where it belongs. The question was never whether machines can (9) ______ their decisions, but whether the people who (10) ______ that authority can answer for it.",
+          "blanks": [
+            {
+              "no": 1,
+              "answer": "reinforce",
+              "explain": "merely reinforce the flaw 只是把缺陷放大，主语 consistency 后接动词原形。"
+            },
+            {
+              "no": 2,
+              "answer": "opaque",
+              "explain": "by design 表「在设计上本就如此」，opaque 与后文「连设计者也解释不了」呼应。"
+            },
+            {
+              "no": 3,
+              "answer": "accountability",
+              "explain": "作主语的名词，与 disappears 搭配：问责机制悄然消失。"
+            },
+            {
+              "no": 4,
+              "answer": "transparent",
+              "explain": "be transparent enough for an outside expert to audit，透明到可被外部审计。"
+            },
+            {
+              "no": 5,
+              "answer": "oversight",
+              "explain": "retain meaningful oversight over sth 对某事保留实质性监督。"
+            },
+            {
+              "no": 6,
+              "answer": "scrutiny",
+              "explain": "offers no real scrutiny 提供不了真正的审查；与 auditable 形成对比。"
+            },
+            {
+              "no": 7,
+              "answer": "plausible",
+              "explain": "What seems more plausible is to... 看起来更可行的做法是……"
+            },
+            {
+              "no": 8,
+              "answer": "unintended",
+              "explain": "an unintended benefit 意外的好处。"
+            },
+            {
+              "no": 9,
+              "answer": "justify",
+              "explain": "can justify their decisions 能为自己的决定给出理由。"
+            },
+            {
+              "no": 10,
+              "answer": "delegated",
+              "explain": "the people who delegated that authority 把该权力委托出去的人，定语从句缺谓语动词。"
+            }
+          ]
+        },
+        {
+          "id": "reading",
+          "type": "READING",
+          "title": "Section B 仔细阅读",
+          "desc": "两篇文章，每篇 5 题，每题 2 分。",
+          "score": 20,
+          "passages": [
+            {
+              "id": "p1",
+              "heading": "Passage One",
+              "text": "For most of the twentieth century, cities were planned on the assumption that the future would resemble the recent past. Engineers sized drainage systems on recorded rainfall, hospitals on average demand, and power grids on the loads they had already seen. That assumption is now failing, and the failure is not gradual. Extreme events arrive more often than the historical record predicts, and each one tests a system designed for a climate that no longer exists.\n\nThe emerging response is called resilience, a word that has been stretched to cover almost anything. In engineering it has a precise meaning: the capacity of a system to absorb a shock and continue to deliver its essential functions. A bridge that closes for a month after a flood is not resilient, however quickly it is rebuilt. A water network that keeps hospitals supplied while neighbourhood pipes are repaired is.\n\nResilience is expensive in a way that is politically awkward, because its benefits are invisible when it works. A city that spends heavily on a flood barrier and is never flooded looks, to a taxpayer, exactly like a city that wasted the money. Politicians therefore tend to prefer visible projects: a new stadium, a renovated square, a tram line with a ribbon. The result is a systematic bias towards the photogenic and away from the protective, which becomes apparent only in the aftermath of a disaster, when the question asked is always why more was not spent earlier.\n\nSome cities have tried to make resilience visible. Rotterdam publishes a map showing which districts would flood in a once-in-a-century storm and what each intervention buys in reduced damage. The map is uncomfortable, and that is the point: it converts an abstract risk into a named street. Once residents can see their own address on the map, the argument shifts from cost to consequence.\n\nThere is a further complication. Resilience in one place can reduce it in another. A levee protects the town behind it while raising the water level for the town downstream. A city that secures its own supply of a resource may do so at the expense of its neighbours. Genuine resilience, researchers argue, has to be assessed at the scale of the region rather than the municipality, which is precisely the scale at which almost no one has the authority to act.",
+              "questions": [
+                {
+                  "no": 1,
+                  "stem": "What assumption did twentieth-century city planning rely on?",
+                  "options": [
+                    "That future conditions would be similar to past ones.",
+                    "That engineering could control all natural hazards.",
+                    "That populations would stop growing within cities.",
+                    "That extreme weather occurred in predictable cycles."
+                  ],
+                  "answer": "A",
+                  "explain": "首句 the future would resemble the recent past，A 为直接转述。"
+                },
+                {
+                  "no": 2,
+                  "stem": "According to the passage, a resilient system is one that",
+                  "options": [
+                    "keeps providing essential services during a shock.",
+                    "is rebuilt faster than comparable systems.",
+                    "never suffers damage from extreme events.",
+                    "requires no public funding to maintain."
+                  ],
+                  "answer": "A",
+                  "explain": "第二段 absorb a shock and continue to deliver its essential functions。B 被明确否定（however quickly it is rebuilt）。"
+                },
+                {
+                  "no": 3,
+                  "stem": "Why do politicians favour visible projects?",
+                  "options": [
+                    "Because successful protection leaves no visible evidence.",
+                    "Because residents vote against invisible infrastructure.",
+                    "Because visible projects cost less than protective ones.",
+                    "Because engineers cannot measure resilience."
+                  ],
+                  "answer": "A",
+                  "explain": "第三段 its benefits are invisible when it works，并说未受灾的防护工程看起来像浪费钱。"
+                },
+                {
+                  "no": 4,
+                  "stem": "What is the purpose of Rotterdam's flood map?",
+                  "options": [
+                    "To turn an abstract risk into something residents can relate to.",
+                    "To attract tourists interested in engineering.",
+                    "To justify an increase in local taxes.",
+                    "To compare Rotterdam with other European cities."
+                  ],
+                  "answer": "A",
+                  "explain": "第四段 it converts an abstract risk into a named street，Once residents can see their own address。"
+                },
+                {
+                  "no": 5,
+                  "stem": "What problem does the last paragraph identify?",
+                  "options": [
+                    "Protecting one area may increase risk elsewhere.",
+                    "Regional authorities rarely share data with cities.",
+                    "Levees are less effective than previously thought.",
+                    "Resource scarcity makes cooperation impossible."
+                  ],
+                  "answer": "A",
+                  "explain": "A levee protects the town behind it while raising the water level for the town downstream。"
+                }
+              ]
+            },
+            {
+              "id": "p2",
+              "heading": "Passage Two",
+              "text": "The idea that memory is a recording has proved remarkably persistent and remarkably wrong. A recording preserves its content unchanged; memory does not. Each time a memory is retrieved, it becomes briefly malleable before being stored again, and the act of storage can alter it. This process, known as reconsolidation, was first demonstrated in animals and has since been observed in human studies, where participants reliably misremember details of events they have just described.\n\nThe practical consequences are considerable. In legal settings, a witness who is interviewed repeatedly may gradually incorporate suggestions from the interviewer into their account, without any awareness of doing so. The resulting testimony feels, to the witness, exactly like memory, because it is memory, stored by the same machinery as the original. Confidence, unfortunately, is a poor indicator of accuracy: studies consistently find that confidently held false memories are indistinguishable, in subjective experience, from confidently held true ones.\n\nSome researchers have taken the finding further. If a memory can be altered during retrieval, perhaps a traumatic one can be weakened. Experiments in which patients recall a frightening event while receiving a drug that blocks the consolidation of emotional associations have shown modest but real reductions in fear responses. The approach is not a cure, and it raises ethical questions that are not easily settled: is a diminished memory of a trauma still the patient's own history, and who decides how much should remain?\n\nThe broader lesson concerns how we treat memory in ordinary life. We tend to regard our recollections as a stable archive to which we have direct access. The evidence suggests something closer to a living document, rewritten each time it is read. This does not make memory unreliable in the way a faulty machine is unreliable. It makes it a process rather than a store, and processes can be shaped by the conditions under which they run.",
+              "questions": [
+                {
+                  "no": 1,
+                  "stem": "What is the central claim of the first paragraph?",
+                  "options": [
+                    "Retrieving a memory can change it.",
+                    "Memories fade at a predictable rate.",
+                    "Animal memory differs fundamentally from human memory.",
+                    "Most memories are formed in early childhood."
+                  ],
+                  "answer": "A",
+                  "explain": "Each time a memory is retrieved, it becomes briefly malleable before being stored again。"
+                },
+                {
+                  "no": 2,
+                  "stem": "Why is repeated interviewing of witnesses problematic?",
+                  "options": [
+                    "Suggestions may be absorbed without the witness noticing.",
+                    "Witnesses become unwilling to answer questions.",
+                    "The interview record replaces the original memory entirely.",
+                    "Witnesses begin to doubt their own confidence."
+                  ],
+                  "answer": "A",
+                  "explain": "第二段 incorporate suggestions from the interviewer into their account, without any awareness。"
+                },
+                {
+                  "no": 3,
+                  "stem": "What do studies say about confidence in memory?",
+                  "options": [
+                    "It does not reliably distinguish true memories from false ones.",
+                    "It increases steadily with the number of interviews.",
+                    "It is a better guide to accuracy than detail.",
+                    "It declines as memories are reconsolidated."
+                  ],
+                  "answer": "A",
+                  "explain": "Confidence, unfortunately, is a poor indicator of accuracy。"
+                },
+                {
+                  "no": 4,
+                  "stem": "What ethical question does the drug experiment raise?",
+                  "options": [
+                    "Whether a weakened memory still belongs to the patient.",
+                    "Whether the drug should be available without prescription.",
+                    "Whether fear responses can be measured objectively.",
+                    "Whether animals should be used in such research."
+                  ],
+                  "answer": "A",
+                  "explain": "末段 is a diminished memory of a trauma still the patient's own history。"
+                },
+                {
+                  "no": 5,
+                  "stem": "How does the author finally characterise memory?",
+                  "options": [
+                    "As a process shaped by the conditions of recall.",
+                    "As an archive that can be accessed directly.",
+                    "As a machine that occasionally malfunctions.",
+                    "As a store that grows more accurate with use."
+                  ],
+                  "answer": "A",
+                  "explain": "末句 It makes it a process rather than a store, and processes can be shaped by the conditions。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "translate",
+          "type": "TRANSLATE",
+          "title": "Section C 翻译",
+          "desc": "将下面的中文段落译成英文。",
+          "score": 15,
+          "prompt": "中国园林讲究在有限的空间里创造无限的意境。造园者常以假山、水池、花木和廊桥来模仿自然山水，使人在行走之间不断获得新的景致。园林中的每一处门窗都被当作画框，透过它可以看见一幅经过精心安排的画面。这种设计理念体现了中国人对自然的尊重，也反映了他们对闲适生活的向往。",
+          "reference": "Chinese gardens excel at creating an unlimited realm of imagination within a limited space. Gardeners often use rockeries, ponds, flowers, trees and covered corridors to imitate natural landscapes, so that visitors keep encountering new views as they walk. Every doorway and window in a garden is treated as a picture frame, through which a carefully arranged scene can be seen. This design philosophy reflects the Chinese respect for nature as well as their longing for a leisurely life.",
+          "keywords": [
+            "realm",
+            "imagination",
+            "rockeries",
+            "corridors",
+            "imitate",
+            "landscape",
+            "picture frame",
+            "philosophy",
+            "longing for",
+            "leisurely"
+          ]
+        },
+        {
+          "id": "write",
+          "type": "WRITE",
+          "title": "Section D 写作",
+          "desc": "150–200 词，议论文。",
+          "score": 15,
+          "prompt": "Some people argue that in an age of information overload, the ability to think critically matters more than the ability to remember facts. Write an essay to comment on this view. You should write at least 150 words but no more than 200 words.",
+          "words": 150,
+          "outline": [
+            "开头：承认两种能力都重要，但指出重心已转移",
+            "主体：信息过剩如何改变「有用知识」的定义；批判性思维的具体作用（辨别来源、检验逻辑）",
+            "结尾：但事实仍是判断的原料，两者不是替代关系"
+          ],
+          "sample": "It is often said that critical thinking now matters more than memory. I would accept the emphasis without accepting the opposition, because the two abilities depend on each other.\n\nThe reason the claim sounds convincing is that the cost of storing information has collapsed. A fact that once had to be memorised can be retrieved in seconds, which means that knowing something is no longer a guarantee of understanding it. What distinguishes a competent reader from a careless one is not the volume of facts held in mind but the habit of asking where a claim came from, what evidence supports it, and what would count as evidence against it. These questions cannot be automated, because the systems that answer them are the very systems under examination.\n\nYet critical thinking without substance is empty. You cannot evaluate a claim about a medical trial if you do not know what a control group is, and you cannot spot a statistical error without knowing the arithmetic behind it. Facts are the raw material of judgement, not its rival. The sensible conclusion is that memory should be trained for the frameworks that make thinking possible, and critical thinking for everything built on top of them."
+        }
+      ]
+    }
+  ]
+}

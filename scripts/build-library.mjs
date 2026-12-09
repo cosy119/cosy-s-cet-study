@@ -3,7 +3,7 @@
  *
  * 输入：
  *   data/sources/{cet_full_list,cet4,cet6,junior,senior,toefl,ielts}.json   原始词表（本地缓存，已 gitignore）
- *   data/curated/{phrases,writing}.json                                    人工精选内容
+ *   data/curated/{phrases,writing,papers,grammar}.json                     人工精选内容
  *   public/data/seed.json                                                  上一次的词库（作为 base，保留已积累的元数据）
  *
  * 输出：
@@ -12,6 +12,8 @@
  *   public/data/phrases.json       短语与固定搭配（人工精选优先 + 雅思搭配自动提取）
  *   public/data/sentences.json     好句库（雅思例句筛选）
  *   public/data/writing.json       作文万能句
+ *   public/data/papers.json        模拟卷（选词填空 / 仔细阅读 / 翻译 / 写作）
+ *   public/data/grammar.json       语法句式专题
  *
  * 用法：node scripts/build-library.mjs
  */
@@ -389,12 +391,24 @@ function main() {
     'utf8',
   )
 
+  // 模拟卷与语法专题是纯手写内容，原样搬运，不做加工
+  for (const f of ['papers.json', 'grammar.json']) {
+    const doc = readJsonSafe(curated(f), null)
+    if (!doc) {
+      console.warn(`[warn] data/curated/${f} 不存在，跳过`)
+      continue
+    }
+    fs.writeFileSync(out(f), JSON.stringify(doc), 'utf8')
+  }
+
   const mb = (f) => (fs.statSync(out(f)).size / 1024 / 1024).toFixed(2) + ' MB'
   console.log('[out] seed.json     ', mb('seed.json'), `(core ${coreWords.length})`)
   console.log('[out] seed.advanced ', mb('seed.advanced.json'), `(advanced ${advancedWords.length})`)
   console.log('[out] phrases.json  ', mb('phrases.json'))
   console.log('[out] sentences.json', mb('sentences.json'))
   console.log('[out] writing.json  ', mb('writing.json'))
+  console.log('[out] papers.json   ', mb('papers.json'))
+  console.log('[out] grammar.json  ', mb('grammar.json'))
   console.log(`[done] ${((Date.now() - t0) / 1000).toFixed(1)}s`)
 }
 

@@ -62,7 +62,7 @@ export const WRITING_CATS: { key: WritingCat; label: string; desc: string }[] = 
 
 const cache = new Map<string, unknown>()
 
-async function loadJson<T>(file: string): Promise<T> {
+export async function loadJson<T>(file: string): Promise<T> {
   const hit = cache.get(file)
   if (hit) return hit as T
   const url = `${import.meta.env.BASE_URL}data/${file}`

@@ -81,7 +81,16 @@ const cleanup = () => {
   } catch {
     /* 已经退了 */
   }
-  if (!KEEP) rmSync(PROFILE, { recursive: true, force: true })
+  if (KEEP) return
+  // Chrome 退出后 Crashpad 的 *.pma 还会被占用一两秒，EBUSY 不影响验证结果
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      rmSync(PROFILE, { recursive: true, force: true })
+      return
+    } catch (e) {
+      if (e?.code !== 'EBUSY' || i === 2) return
+    }
+  }
 }
 process.on('exit', cleanup)
 
@@ -164,9 +173,9 @@ async function openPage(url, { mobile = false } = {}) {
 // ---------------------------------------------------------------- 用例定义
 
 const ROUTES = [
-  '#/', '#/modules', '#/study', '#/wordbook', '#/phrases', '#/sentences', '#/typing',
-  '#/listening', '#/reading', '#/translation', '#/writing', '#/pronounce', '#/exam',
-  '#/questions', '#/review', '#/stats', '#/settings',
+  '#/', '#/modules', '#/study', '#/wordbook', '#/phrases', '#/sentences', '#/grammar',
+  '#/typing', '#/listening', '#/reading', '#/translation', '#/writing', '#/pronounce',
+  '#/exam', '#/papers', '#/questions', '#/review', '#/stats', '#/settings',
 ]
 
 /** 交互用例：wait 之后先跑 action，再取 probe 断言 */
@@ -189,7 +198,7 @@ const CASES = [
       active: document.querySelectorAll('.module-card.active').length,
       sources: document.querySelectorAll('.source-row').length,
     }))()`,
-    expect: (p) => p.active >= 13 && p.sources >= 10,
+    expect: (p) => p.active >= 17 && p.sources >= 10,
   },
   {
     name: 'listening-check',
@@ -478,6 +487,65 @@ const CASES = [
       activeCat: document.querySelector('.cat-tab.active')?.textContent?.trim() || '',
     }))()`,
     expect: (p) => p.catTabs === 6 && p.items > 10 && p.activeCat.includes('图表作文'),
+  },
+  {
+    name: 'grammar',
+    hash: '#/grammar',
+    wait: 3000,
+    probe: `(() => ({
+      topics: document.querySelectorAll('.topic-item').length,
+      points: document.querySelectorAll('.point').length,
+      contrasts: document.querySelectorAll('.contrast').length,
+      drills: document.querySelectorAll('.drill').length,
+    }))()`,
+    expect: (p) => p.topics === 12 && p.points > 0 && p.contrasts > 0 && p.drills > 0,
+  },
+  {
+    name: 'grammar-reveal',
+    hash: '#/grammar',
+    wait: 3000,
+    action: `(async () => {
+      const btn = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '显示答案')
+      if (btn) btn.click()
+      await new Promise((r) => setTimeout(r, 600))
+      return true
+    })()`,
+    probe: `(() => ({
+      explains: document.querySelectorAll('.drill-explain').length,
+      right: document.querySelectorAll('.drill-option.right').length,
+    }))()`,
+    expect: (p) => p.explains > 0 && p.right > 0,
+  },
+  {
+    name: 'papers',
+    hash: '#/papers',
+    wait: 3200,
+    probe: `(() => ({
+      tabs: document.querySelectorAll('.paper-tab').length,
+      bank: document.querySelectorAll('.bank-word').length,
+      blanks: document.querySelectorAll('.blank-row').length,
+      qs: document.querySelectorAll('.q-card').length,
+      timer: document.querySelector('.paper-timer')?.textContent?.trim() || '',
+    }))()`,
+    expect: (p) => p.tabs === 2 && p.bank === 15 && p.blanks === 10 && p.qs === 10 && /^\d{2}:\d{2}$/.test(p.timer),
+  },
+  {
+    name: 'papers-submit',
+    hash: '#/papers',
+    wait: 3200,
+    action: `(async () => {
+      const btn = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '交卷')
+      if (btn) btn.click()
+      await new Promise((r) => setTimeout(r, 800))
+      return true
+    })()`,
+    probe: `(() => ({
+      scoreCard: document.querySelectorAll('.score-card').length,
+      qExplains: document.querySelectorAll('.q-explain').length,
+      blankAnswers: document.querySelectorAll('.blank-answer').length,
+      got: document.querySelector('.score-num')?.textContent?.trim() || '',
+    }))()`,
+    expect: (p) => p.scoreCard === 1 && p.qExplains === 10 && p.blankAnswers === 10,
   },
 ]
 
