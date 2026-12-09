@@ -34,6 +34,17 @@ if errorlevel 1 (
   goto :fail
 )
 
+rem Already running? Do not fight over ports 3000/5173.
+set "ALREADY="
+for /f "tokens=5" %%A in ('netstat -ano ^| findstr /R /C:":5173 .*LISTENING"') do set "ALREADY=1"
+if defined ALREADY (
+  echo [cet-study] Local services are already running.
+  echo   Web: http://localhost:5173/
+  echo   API: http://localhost:3000/
+  echo [cet-study] Run "start.bat stop" first if you want to restart.
+  goto :done
+)
+
 if not exist "node_modules" (
   echo [setup] Installing dependencies...
   call npm install
