@@ -173,7 +173,7 @@ async function openPage(url, { mobile = false } = {}) {
 // ---------------------------------------------------------------- 用例定义
 
 const ROUTES = [
-  '#/', '#/modules', '#/study', '#/wordbook', '#/phrases', '#/sentences', '#/grammar',
+  '#/', '#/modules', '#/study', '#/plan', '#/wordbook', '#/phrases', '#/sentences', '#/grammar',
   '#/typing', '#/listening', '#/reading', '#/translation', '#/writing', '#/pronounce',
   '#/exam', '#/papers', '#/questions', '#/review', '#/stats', '#/settings',
 ]
@@ -546,6 +546,29 @@ const CASES = [
       got: document.querySelector('.score-num')?.textContent?.trim() || '',
     }))()`,
     expect: (p) => p.scoreCard === 1 && p.qExplains === 10 && p.blankAnswers === 10,
+  },
+  {
+    name: 'plan',
+    hash: '#/plan',
+    wait: 3000,
+    // 首次是向导，点一下生成计划；之后计划已存在就直接断言看板
+    action: `(async () => {
+      const btn = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '生成计划')
+      if (btn) {
+        btn.click()
+        await new Promise((r) => setTimeout(r, 1500))
+      }
+      return true
+    })()`,
+    probe: `(() => ({
+      hero: document.querySelectorAll('.plan-hero').length,
+      metrics: document.querySelectorAll('.metric').length,
+      cells: document.querySelectorAll('.calendar .cell').length,
+      daily: document.querySelector('.metric-num')?.textContent?.trim() || '',
+      ring: document.querySelector('.ring-num')?.textContent?.trim() || '',
+      scale: document.querySelectorAll('.scale-item').length,
+    }))()`,
+    expect: (p) => p.hero === 1 && p.metrics === 4 && p.cells >= 14 && p.scale === 4 && /\d/.test(p.daily) && p.ring.endsWith('%'),
   },
 ]
 

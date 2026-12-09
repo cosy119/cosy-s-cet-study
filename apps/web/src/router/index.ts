@@ -14,13 +14,19 @@ export const router = createRouter({
       path: '/modules',
       name: 'modules',
       component: () => import('../views/Modules.vue'),
-      meta: { title: '学习路径', subtitle: '17 个模块怎么排优先级，以及每个 GitHub 资源接在哪一层。', group: '学习' },
+      meta: { title: '学习路径', subtitle: '18 个模块怎么排优先级，以及每个 GitHub 资源接在哪一层。', group: '学习' },
     },
     {
       path: '/study',
       name: 'study',
       component: () => import('../views/Study.vue'),
       meta: { title: '背词卡', subtitle: '先回忆，再翻面；认识、模糊、不认识都会进入 FSRS 复习队列。', group: '学习' },
+    },
+    {
+      path: '/plan',
+      name: 'plan',
+      component: () => import('../views/Plan.vue'),
+      meta: { title: '学习计划', subtitle: '选目标档位和周期，按剩余词数自动算每日配额，随进度滚动重算。', group: '学习' },
     },
     {
       path: '/wordbook',

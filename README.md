@@ -42,8 +42,8 @@ npm run verify:ui           # UI 真实运行时验证（需先启动 dev 或 pr
 
 `verify:ui` 会自己拉起无头 Chrome，跑三组检查并截图到 `.verify-shots/`：
 
-- 15 个路由的控制台错误扫描
-- 11 个交互用例（点击、输入、交卷、提交对照等）的断言
+- 20 个路由的控制台错误扫描
+- 23 个交互用例（点击、输入、交卷、提交对照等）的断言
 - 移动端 390px 横向溢出检查
 
 验证 Pages 版：
@@ -71,7 +71,7 @@ Windows 下只需要一个 `start.bat`，双击即可。它会自动检查环境
 
 ## 功能
 
-17 个已上线模块，按「学习 → 技能训练 → 考试 → 数据」四组组织。
+18 个已上线模块，按「学习 → 技能训练 → 考试 → 数据」四组组织。
 
 **词库按五档分级**：基础（高中及以前）/ 四级 / 六级 / 雅思 / 托福。一个词可同时属于多档（例如 `sustainable` 同属四级、六级、雅思、托福），
 另用 `primaryLevel` 标出它**首次出现**的档位，界面上「仅本档新增」就是按这个字段过滤——
@@ -84,6 +84,7 @@ Windows 下只需要一个 `start.bat`，双击即可。它会自动检查环境
 | 总览 | 今日目标环形进度、4 张指标卡、14 天趋势图、结果分布、词库分类 |
 | 学习路径 | 模块地图 + GitHub 资源接入清单（含许可证与接入状态） |
 | 背词卡 | 翻面回忆，认识 / 模糊 / 不认识三档，键盘 空格/R/1/2/3；可按档位筛复习队列 |
+| 学习计划 | 选档位 + 30/60/90 天，按「剩余词数 ÷ 剩余天数」算每日配额，随进度滚动重算；含今日完成度、打卡日历、预计完成日。计划存在 `settings` 表，两种模式都持久化 |
 | 词库浏览 | 搜索 13,696 词，五档分级筛选 + 「仅本档新增」开关，展开看搭配 / 辨析 / 近反义 / 英美音标 |
 | 短语与搭配 | 23,337 条：204 条人工精选必背 + 雅思搭配库自动提取（动词短语 / 动词搭配 / 介词短语 / 固定搭配 / 过渡连接 / 习语） |
 | 好句库 | 7,297 句，按 CEFR（A1–C2）和 19 个话题筛选，朗读整句；默认把 B1/B2 的实用句排前面 |
@@ -202,9 +203,9 @@ npm run build:pages    -> Pages 版构建通过，dist/data/seed.json 存在
 
 # 真实运行时验证（Chrome DevTools Protocol，非静态推断）
 npm run verify:ui（本地 API 模式）
-  19 个路由控制台零错误                        -> 19/19
-  22 项交互用例零错误                          -> 22/22
-  移动端 390px 全部 19 个路由无横向溢出        -> 19/19
+  20 个路由控制台零错误                        -> 20/20
+  23 项交互用例零错误                          -> 23/23
+  移动端 390px 全部 20 个路由无横向溢出        -> 20/20
 
 npm run verify:ui -- --base http://localhost:4174/cosy-s-cet-study（Pages 静态模式）
   同上三组，全部通过
@@ -219,6 +220,7 @@ npm run verify:ui -- --base http://localhost:4174/cosy-s-cet-study（Pages 静�
   语法句式          12 专题，首专题 4 要点 / 3 组正误对比 / 4 道练习
   真题模拟          2 套卷，选词填空 15 选项 10 空、阅读 2 篇 10 题
   交卷后            得分卡出现，10 条阅读解析 + 10 条填空答案
+  学习计划          4 张指标卡 + 14 格打卡日历 + 4 项档位规模，环形进度正常
 
 # 数据落地实测
 API 模式：SQLite words 13,696 / meanings 26,742 / examples 8,732 / tags 32,112
@@ -228,7 +230,11 @@ Pages 模式：IndexedDB cet-study v10，words 13,696；
 # 分级查询实测
 GET /api/words?level=IELTS&primary=1&limit=2  -> total 962, practitioner / salvage
 GET /api/words?level=CET4&primary=1&limit=2   -> total 1,988
+GET /api/words?level=CET4&primary=1&status=LEARNED&limit=1 -> total 42（有任何复习记录即算已学）
 GET /api/review?limit=3&level=CET4            -> 只返回带 CET4 标签的词
+GET /api/stats?days=90                        -> daily 长度 90（统计页默认 14）
+GET /api/settings/studyPlan                   -> 未设置时 200 + {"value":null}，不报 404
+PUT /api/settings/studyPlan {"value":"{...}"} -> upsert 学习计划
 ```
 
 构建产物体积（gzip）：

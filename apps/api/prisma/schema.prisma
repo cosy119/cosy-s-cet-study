@@ -135,3 +135,10 @@ model DataSource {
   importedAt DateTime @default(now())
   count      Int      @default(0)
 }
+
+/// 键值配置：学习计划、界面偏好等不属于词库的零散状态
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

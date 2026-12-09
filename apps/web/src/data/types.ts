@@ -171,7 +171,7 @@ export interface StudyStore {
    * 所以这些模块必须按单词回写，不能按 id。
    */
   recordWord(word: string, result: ReviewResult): Promise<void>
-  stats(): Promise<Stats>
+  stats(days?: number): Promise<Stats>
   questions(): Promise<{ items: Question[] }>
   submit(answers: { questionId: number; answer: string }[]): Promise<{ score: number; total: number }>
   exportData(): Promise<string>
@@ -184,4 +184,8 @@ export interface StudyStore {
   loadAdvanced?(): Promise<void>
   /** 浏览器模式：雅思/托福词库是否已加载；API 模式恒为 true */
   advancedLoaded?(): Promise<boolean>
+  /** 读取键值配置（学习计划等），不存在返回 null */
+  getSetting(key: string): Promise<string | null>
+  /** 写入键值配置 */
+  setSetting(key: string, value: string): Promise<void>
 }

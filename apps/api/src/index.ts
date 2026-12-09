@@ -97,6 +97,29 @@ app.get('/api/meta', async () => {
   return { words, learned, questions, sources, levelCounts }
 })
 
+/** 键值配置：学习计划等零散状态。未设置时返回 value: null 而不是 404，避免前端控制台报错 */
+app.get<{ Params: { key: string } }>('/api/settings/:key', async (request) => {
+  const row = await prisma.setting.findUnique({ where: { key: request.params.key } })
+  return { key: request.params.key, value: row?.value ?? null }
+})
+
+app.put<{ Params: { key: string }; Body: { value?: string } }>(
+  '/api/settings/:key',
+  async (request, reply) => {
+    const value = request.body?.value
+    if (typeof value !== 'string') {
+      reply.code(400)
+      return { error: 'value 必须是字符串' }
+    }
+    await prisma.setting.upsert({
+      where: { key: request.params.key },
+      create: { key: request.params.key, value },
+      update: { value },
+    })
+    return { key: request.params.key, value }
+  },
+)
+
 /** 超高频功能词，背词队列里排在最前面毫无意义 */
 const FUNCTION_WORDS = new Set(
   'a an the and or but if of to in on at for with as is are was were be been being am do does did have has had i you he she it we they me him her us them my your his its our their this that these those not no so than then there here can could will would shall should may might must from by about into over up out off'.split(
@@ -134,7 +157,8 @@ app.get<{
       const first = level.split(',')[0]?.trim().toUpperCase()
       if (first) where.primaryLevel = first
     }
-    if (status) where.progress = { status }
+    if (status === 'LEARNED') where.progress = { isNot: null }
+    else if (status) where.progress = { status }
     if (skipStop === '1') where.word = { notIn: [...FUNCTION_WORDS] }
     if (q) {
       where.OR = [{ word: { contains: q } }, { definition: { contains: q } }]
@@ -285,7 +309,9 @@ app.post<{ Body: { word?: string; result?: string } }>('/api/progress', async (r
   return { ok: true, wordId: word.id, progress }
 })
 
-app.get('/api/stats', async () => {
+app.get<{ Querystring: { days?: string } }>('/api/stats', async (request) => {
+  // 统计页要 14 天，学习计划的日历要更长窗口，所以窗口长度走参数
+  const days = Math.min(365, Math.max(7, Number(request.query.days) || 14))
   const [total, learned, groups, logs, dueToday, categories] = await Promise.all([
     prisma.word.count(),
     prisma.userProgress.count(),
@@ -319,7 +345,7 @@ app.get('/api/stats', async () => {
     accuracy,
     dueToday,
     streakDays: computeStreak(logs),
-    daily: buildDaily(logs),
+    daily: buildDaily(logs, days),
     resultMix,
     categories: buildCategoryStats(categoryRows),
   }

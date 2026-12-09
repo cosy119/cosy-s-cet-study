@@ -193,7 +193,11 @@ export function createBrowserStore(): StudyStore {
 
       if (params.status) {
         const progress = await db.progress.toArray()
-        const ids = new Set(progress.filter((p) => p.status === params.status).map((p) => p.wordId))
+        const ids = new Set(
+          params.status === 'LEARNED'
+            ? progress.map((p) => p.wordId)
+            : progress.filter((p) => p.status === params.status).map((p) => p.wordId),
+        )
         rows = rows.filter((w) => ids.has(w.id))
       }
 
@@ -326,7 +330,7 @@ export function createBrowserStore(): StudyStore {
       })
     },
 
-    async stats() {
+    async stats(days = 14) {
       await ensureInit()
       const [total, progress, logs, words] = await Promise.all([
         totalWords(),
@@ -347,7 +351,7 @@ export function createBrowserStore(): StudyStore {
         accuracy: logs.length ? Math.round((resultMix.KNOW / logs.length) * 100) : 0,
         dueToday: progress.filter((p) => new Date(p.dueAt) <= endOfToday()).length,
         streakDays: computeStreak(logs),
-        daily: buildDaily(logs),
+        daily: buildDaily(logs, days),
         resultMix,
         categories: buildCategoryStats(words),
       }
@@ -400,6 +404,17 @@ export function createBrowserStore(): StudyStore {
         if (data.questions) await db.questions.bulkPut(data.questions)
         if (data.settings) await db.settings.bulkPut(data.settings)
       })
+    },
+
+    async getSetting(key: string) {
+      await ensureInit()
+      const row = await db.settings.get(key)
+      return row ? String(row.value) : null
+    },
+
+    async setSetting(key: string, value: string) {
+      await ensureInit()
+      await db.settings.put({ key, value })
     },
   }
 }

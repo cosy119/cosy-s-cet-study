@@ -6,6 +6,7 @@ const study = useStudyStore()
 
 const activeModules = computed(() => [
   { path: '/study', icon: '词', title: '背词卡', desc: '翻面回忆，结果进入 FSRS 队列', meta: `${study.stats?.total ?? 0} 词可用` },
+  { path: '/plan', icon: '划', title: '学习计划', desc: '按剩余词数自动算每日配额，进度滚动重算', meta: '30/60/90 天' },
   { path: '/wordbook', icon: '库', title: '词库浏览', desc: '五档分级筛选，含搭配、辨析、英美音标', meta: '13,696 词' },
   { path: '/phrases', icon: '搭', title: '短语与搭配', desc: '动词短语、介词短语、固定搭配、习语', meta: '23,337 条' },
   { path: '/sentences', icon: '句', title: '好句库', desc: '按 CEFR 与话题筛选，朗读整句', meta: '7,297 句' },
@@ -26,7 +27,6 @@ const activeModules = computed(() => [
 
 const plannedModules = [
   { icon: '档', title: 'PDF / EPUB 导入', desc: '用 pdf.js 直接读本地文件，省掉复制粘贴这一步', tag: '可插拔' },
-  { icon: '级', title: '分级学习计划', desc: '按档位排 30 / 60 天计划，自动算每日新词与复习量', tag: '规划中' },
   { icon: '根', title: '词根词缀', desc: '按构词法串词，配合词库的 category 字段做聚类', tag: '规划中' },
   { icon: '音', title: '音素级评分', desc: '本地 Python 强制对齐服务，替代浏览器识别的粗评', tag: '本地增强' },
   { icon: '出', title: '导出 Anki / CSV', desc: '把错词本和学习记录导出到其他复习工具', tag: '规划中' },
@@ -60,8 +60,8 @@ const sources = [
         </p>
       </div>
       <div class="roadmap-stats">
-        <div><strong>17</strong><span>已上线模块</span></div>
-        <div><strong>6</strong><span>规划模块</span></div>
+        <div><strong>18</strong><span>已上线模块</span></div>
+        <div><strong>5</strong><span>规划模块</span></div>
         <div><strong>11</strong><span>资源接入点</span></div>
       </div>
     </section>

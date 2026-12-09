@@ -53,7 +53,7 @@ export function createApiStore(): StudyStore {
       })
     },
 
-    stats: () => request<Stats>('/api/stats'),
+    stats: (days = 14) => request<Stats>(`/api/stats?days=${days}`),
     questions: () => request<{ items: Question[] }>('/api/questions'),
 
     submit(answers) {
@@ -76,6 +76,18 @@ export function createApiStore(): StudyStore {
 
     async advancedLoaded() {
       return true
+    },
+
+    async getSetting(key: string) {
+      const data = await request<{ value?: string | null }>(`/api/settings/${encodeURIComponent(key)}`)
+      return data.value ?? null
+    },
+
+    async setSetting(key: string, value: string) {
+      await request(`/api/settings/${encodeURIComponent(key)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ value }),
+      })
     },
   }
 }
