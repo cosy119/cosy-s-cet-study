@@ -31,6 +31,20 @@ npm run typecheck           # 前后端类型检查
 npm run dev                 # 同时启动 API(3000) 和 Web(5173)
 npm run build               # 本地版构建
 npm run build:pages         # Pages 静态版构建
+npm run verify:ui           # UI 真实运行时验证（需先启动 dev 或 preview）
+```
+
+`verify:ui` 会自己拉起无头 Chrome，跑三组检查并截图到 `.verify-shots/`：
+
+- 15 个路由的控制台错误扫描
+- 11 个交互用例（点击、输入、交卷、提交对照等）的断言
+- 移动端 390px 横向溢出检查
+
+验证 Pages 版：
+
+```bash
+npm run preview -w apps/web -- --mode pages --port 4174
+npm run verify:ui -- --base http://localhost:4174/cosy-s-cet-study
 ```
 
 启动后打开：<http://localhost:5173/>
