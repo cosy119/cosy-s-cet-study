@@ -70,5 +70,12 @@ export function createApiStore(): StudyStore {
     async importData() {
       throw new Error('API 模式下请直接管理 apps/api/prisma/dev.db 文件')
     },
+
+    /** SQLite 里是全量词库，无需分片加载 */
+    async loadAdvanced() {},
+
+    async advancedLoaded() {
+      return true
+    },
   }
 }

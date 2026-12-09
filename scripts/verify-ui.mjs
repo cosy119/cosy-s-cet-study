@@ -339,8 +339,48 @@ const CASES = [
       pager: !!document.querySelector('.pager'),
       levelChips: document.querySelectorAll('.level-chip').length,
       total: (document.body.innerText.match(/([\\d,]+)\\s*词/) || [])[1] || '',
+      advFetched: performance.getEntriesByType('resource').some((r) => r.name.includes('seed.advanced.json')),
     }))()`,
-    expect: (p) => p.cards === 20 && p.pager && p.levelChips === 6 && p.total.length > 0,
+    // 首屏不该拉雅思/托福分片：API 模式本来就全在 SQLite，静态模式靠 core 就够
+    expect: (p) => p.cards === 20 && p.pager && p.levelChips === 6 && p.total.length > 0 && p.advFetched === false,
+  },
+  {
+    name: 'wordbook-lazy',
+    hash: '#/wordbook',
+    wait: 3000,
+    probe: `(() => {
+      const shown = (document.querySelector('.result-count')?.textContent || '').replace(/\\s+/g, ' ').trim()
+      return {
+        browser: document.body.innerText.includes('Pages 静态模式'),
+        advFetched: performance.getEntriesByType('resource').some((r) => r.name.includes('seed.advanced.json')),
+        banner: !!document.querySelector('.adv-banner'),
+        shown,
+      }
+    })()`,
+    // 静态模式：默认只灌 core，给出加载入口；API 模式：无提示条且直接全量
+    expect: (p) =>
+      p.advFetched === false &&
+      (p.browser ? p.banner === true && p.shown.includes('8,472') : p.banner === false && p.shown.includes('13,696')),
+  },
+  {
+    name: 'wordbook-load-advanced',
+    hash: '#/wordbook',
+    wait: 3000,
+    action: `(async () => {
+      const btn = document.querySelector('.adv-banner button')
+      if (btn) { btn.click(); await new Promise((r) => setTimeout(r, 4000)) }
+      return true
+    })()`,
+    probe: `(() => {
+      const shown = (document.querySelector('.result-count')?.textContent || '').replace(/\\s+/g, ' ').trim()
+      return {
+        browser: document.body.innerText.includes('Pages 静态模式'),
+        banner: !!document.querySelector('.adv-banner'),
+        advFetched: performance.getEntriesByType('resource').some((r) => r.name.includes('seed.advanced.json')),
+        shown,
+      }
+    })()`,
+    expect: (p) => p.banner === false && p.shown.includes('13,696') && (p.browser ? p.advFetched === true : true),
   },
   {
     name: 'wordbook-ielts',
@@ -361,6 +401,24 @@ const CASES = [
       firstWord: document.querySelector('.word-title strong')?.textContent?.trim() || '',
     }))()`,
     expect: (p) => p.cards > 0 && p.label.includes('雅思'),
+  },
+  {
+    name: 'study-ielts',
+    hash: '#/study',
+    wait: 2600,
+    action: `(async () => {
+      const chip = [...document.querySelectorAll('.level-bar .level-chip')].find((c) => c.textContent.includes('雅思'))
+      if (chip) { chip.click(); await new Promise((r) => setTimeout(r, 3500)) }
+      return true
+    })()`,
+    probe: `(() => ({
+      chips: document.querySelectorAll('.level-bar .level-chip').length,
+      active: document.querySelector('.level-bar .level-chip.active')?.textContent?.trim() || '',
+      word: document.querySelector('.word-main h2')?.textContent?.trim() || '',
+      tag: document.querySelector('.word-meta .level-badge')?.textContent?.trim() || '',
+    }))()`,
+    // 选雅思档要能正常出题（静态模式下 review() 会顺手把 advanced 分片灌进来）
+    expect: (p) => p.chips >= 6 && p.active.includes('雅思') && p.word.length > 0,
   },
   {
     name: 'phrases',

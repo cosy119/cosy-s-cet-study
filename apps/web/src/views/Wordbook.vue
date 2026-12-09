@@ -18,6 +18,10 @@ const totalWords = ref(0)
 const expanded = ref<number | null>(null)
 /** 只看该档新增词，避免「雅思」档里全是 and / the 这类基础词 */
 const primaryOnly = ref(false)
+/** 浏览器模式：雅思/托福分片是否已加载（API 模式恒 true） */
+const advLoaded = ref(true)
+const advCount = ref(0)
+const loadingAdv = ref(false)
 let timer: ReturnType<typeof setTimeout> | null = null
 
 const levelChips = computed(() => [
@@ -43,10 +47,39 @@ async function load() {
     })
     words.value = res.items
     total.value = res.total
+    // 切到雅思/托福档时 store 会顺手把分片灌进来，这里同步一下状态
+    advLoaded.value = (await store.advancedLoaded?.()) ?? true
   } catch (e) {
     ElMessage.error(e instanceof Error ? e.message : String(e))
   } finally {
     loading.value = false
+  }
+}
+
+async function loadAdvanced() {
+  if (!store.loadAdvanced) return
+  loadingAdv.value = true
+  try {
+    await store.loadAdvanced()
+    advLoaded.value = (await store.advancedLoaded?.()) ?? true
+    await refreshMeta()
+    await load()
+    ElMessage.success('雅思 / 托福词库已加载')
+  } catch (e) {
+    ElMessage.error(e instanceof Error ? e.message : String(e))
+  } finally {
+    loadingAdv.value = false
+  }
+}
+
+async function refreshMeta() {
+  try {
+    const meta = await store.meta()
+    counts.value = meta.levelCounts ?? {}
+    totalWords.value = meta.words
+    advCount.value = meta.advancedCount ?? 0
+  } catch {
+    counts.value = {}
   }
 }
 
@@ -94,13 +127,7 @@ watch([q, level, status, primaryOnly], scheduleLoad)
 
 onMounted(async () => {
   await load()
-  try {
-    const meta = await store.meta()
-    counts.value = meta.levelCounts ?? {}
-    totalWords.value = meta.words
-  } catch {
-    counts.value = {}
-  }
+  await refreshMeta()
 })
 </script>
 
@@ -135,6 +162,16 @@ onMounted(async () => {
         <span class="result-count">
           {{ currentLevelLabel }}{{ primaryOnly && level ? ' 新增' : '' }} · {{ total.toLocaleString() }} 词
         </span>
+      </div>
+
+      <div v-if="!advLoaded" class="adv-banner">
+        <span class="adv-text">
+          当前只加载了基础 / 四级 / 六级词库（首屏更轻）。
+          <template v-if="advCount">雅思 / 托福独有词还有 {{ advCount.toLocaleString() }} 个未下载。</template>
+        </span>
+        <el-button size="small" type="primary" :loading="loadingAdv" @click="loadAdvanced">
+          加载雅思 / 托福词库
+        </el-button>
       </div>
     </div>
 
@@ -311,6 +348,24 @@ onMounted(async () => {
   color: var(--muted);
   font-size: 11px;
   font-weight: 700;
+}
+
+.adv-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 13px;
+  background: var(--brand-soft);
+  border: 1px dashed var(--brand);
+  border-radius: 12px;
+}
+
+.adv-text {
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.6;
 }
 
 .word-grid {

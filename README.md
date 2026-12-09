@@ -13,9 +13,15 @@ D:\工作\四六级\cet-study
 | 模式 | 启动方式 | 数据层 | 用途 |
 |---|---|---|---|
 | 本地 API 模式 | `npm run dev` | Fastify + Prisma + SQLite（`apps/api/prisma/dev.db`） | 完整后端、导入词库、练数据库 |
-| Pages 静态模式 | `npm run build:pages` | `public/data/seed.json` + Dexie/IndexedDB | GitHub Pages 演示，无后端 |
+| Pages 静态模式 | `npm run build:pages` | `public/data/seed.json`（core）+ `seed.advanced.json` + Dexie/IndexedDB | GitHub Pages 演示，无后端 |
 
 前端通过 `VITE_STORAGE=api|browser` 选择 `ApiStore` 或 `BrowserStore`，页面代码不需要改。
+
+### 词库分片（静态模式）
+
+首屏只灌 core（基础 / 四级 / 六级 8,472 词，gzip 2.1 MB）；雅思 / 托福独有词放在
+`seed.advanced.json`（5,224 词，gzip 498 KB），切到雅思/托福档、输入搜索词或点词库页的
+「加载雅思 / 托福词库」按钮时才追加。API 模式数据全在 SQLite 里，不涉及分片。
 
 ## 常用命令
 
@@ -25,7 +31,7 @@ D:\工作\四六级\cet-study
 npm install                 # 安装依赖并生成 Prisma Client
 npm run db:push             # 创建/同步 SQLite 表
 npm run db:seed             # 从开源词库重建词库与示例题
-npm run export:seed         # 从 SQLite 导出 public/data/seed.json
+npm run export:seed         # 从 SQLite 导出 public/data/seed.json + seed.advanced.json
 npm run smoke               # 静态数据冒烟测试
 npm run typecheck           # 前后端类型检查
 npm run dev                 # 同时启动 API(3000) 和 Web(5173)
@@ -113,11 +119,12 @@ Windows 下只需要一个 `start.bat`，双击即可。它会自动检查环境
 - **复习算法**：`ts-fsrs@5.4.2`（MIT）FSRS，前后端同构实现（`apps/web/src/data/srs.ts`、`apps/api/src/srs.ts`）
 - **图表**：Apache ECharts 6 按需引入（Bar / Line / Pie + CanvasRenderer），`BaseChart.vue` 统一封装
 - **双模式存储**：`StudyStore` 接口 + `ApiStore` / `BrowserStore`，页面代码不感知模式
-- **词典索引**：`loadDict()` 直读 `public/data/seed.json`，模块级缓存，供阅读标注、自动组卷、语料抽取使用
+- **词典索引**：`loadDict()` 直读 `public/data/seed.json` + `seed.advanced.json` 合并，模块级缓存，供阅读标注、自动组卷、语料抽取使用（这些模块本来就需要完整词表）
 - **按词回写**：`recordWord(word, result)` 解决 seed id 与 SQLite 自增 id 不同源的问题
 - **代码分割**：路由按需加载 + vendor 手动分包（vue / element-plus / echarts / vendor）
-- **数据管线**：`scripts/build-library.mjs`（原始词表 → seed.json / phrases.json / sentences.json）→ `scripts/import-words.ts`（seed.json → SQLite）。单一事实来源是 seed.json，避免两套解析逻辑分叉
+- **数据管线**：`scripts/build-library.mjs`（原始词表 → seed.json / seed.advanced.json / phrases.json / sentences.json）→ `scripts/import-words.ts`（两份 seed → SQLite）。单一事实来源是 seed 文件，避免两套解析逻辑分叉
 - **内容库懒加载**：短语 / 好句 / 万能句不进 IndexedDB，`data/library.ts` 首次访问页面时才 fetch，首页不必为 3 MB 搭配库买单
+- **词库分片懒加载**：`BrowserStore` 先灌 core，`loadAdvanced()` 幂等追加雅思/托福分片；分档计数与总量存的是全量值，界面数字不随分片加载变化
 - **分级派生**：词表标签打底，CEFR 兜底（A1/A2 → 基础，B1 → 四级，B2 → 六级），否则雅思词库里的 `that`/`they` 会被误标成「仅雅思」
 
 ## 数据规模（当前验证结果）
@@ -135,7 +142,7 @@ Windows 下只需要一个 `start.bat`，双击即可。它会自动检查环境
 | 作文万能句 | 101 | 6 类功能 |
 | 示例题 | 5 | |
 
-发布体积（gzip 后）：`seed.json` 11.1 MB → 2.6 MB，`phrases.json` 3.0 MB → 570 KB，`sentences.json` 2.1 MB → 713 KB。
+发布体积（gzip 后）：`seed.json` core 8.02 MB → **2.1 MB**（首屏），`seed.advanced.json` 2.56 MB → 498 KB（按需），`phrases.json` 2.9 MB → 566 KB，`sentences.json` 2.0 MB → 713 KB。拆片前是单文件 11.1 MB → 2.6 MB。
 
 ## GitHub Pages 部署
 

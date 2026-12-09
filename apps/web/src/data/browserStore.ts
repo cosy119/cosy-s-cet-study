@@ -1,5 +1,15 @@
 import Dexie, { type Table } from 'dexie'
-import type { Meta, QueryWords, Question, ReviewResult, SeedFile, Stats, StudyStore, Word } from './types'
+import type {
+  AdvancedSeedFile,
+  Meta,
+  QueryWords,
+  Question,
+  ReviewResult,
+  SeedFile,
+  Stats,
+  StudyStore,
+  Word,
+} from './types'
 import { applyReview } from './srs'
 import { buildCategoryStats, buildDaily, buildResultMix, computeStreak, dateKey, endOfToday } from './stats'
 
@@ -34,27 +44,84 @@ class CetDB extends Dexie {
 
 const db = new CetDB()
 let initPromise: Promise<void> | null = null
+let advPromise: Promise<void> | null = null
+
+/** 雅思/托福档的词只在 advanced 分片里 */
+const ADVANCED_LEVELS = new Set(['IELTS', 'TOEFL'])
+
+const CORE_FILE = 'data/seed.json'
+const ADVANCED_FILE = 'data/seed.advanced.json'
+
+async function fetchSeed<T>(file: string): Promise<T> {
+  const res = await fetch(`${import.meta.env.BASE_URL}${file}`)
+  if (!res.ok) throw new Error(`无法加载 ${file}: ${res.status}`)
+  return (await res.json()) as T
+}
+
+function parseLevels(level?: string): string[] {
+  return (level ?? '')
+    .split(',')
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean)
+}
 
 async function ensureInit(): Promise<void> {
   if (!initPromise) {
     initPromise = (async () => {
       const count = await db.words.count()
-      if (count > 0) return
+      if (count > 0) {
+        // 老版本是一次性灌全量 seed.json 的，升级后补一个标记，避免重复下载
+        const adv = await db.settings.get('advancedLoaded')
+        if (!adv) await db.settings.put({ key: 'advancedLoaded', value: true })
+        return
+      }
 
-      const url = `${import.meta.env.BASE_URL}data/seed.json`
-      const res = await fetch(url)
-      if (!res.ok) throw new Error(`无法加载 seed.json: ${res.status}`)
-      const seed = (await res.json()) as SeedFile
+      const seed = await fetchSeed<SeedFile>(CORE_FILE)
 
       await db.transaction('rw', db.words, db.questions, db.settings, async () => {
         await db.words.bulkPut(seed.words)
         await db.questions.bulkPut(seed.questions)
         await db.settings.put({ key: 'sources', value: seed.sources })
         await db.settings.put({ key: 'seedVersion', value: seed.version })
+        await db.settings.put({ key: 'advancedLoaded', value: false })
+        // 分档计数与总量存全量值，界面显示真实规模，不随分片加载变化
+        if (seed.levelCounts) await db.settings.put({ key: 'levelCounts', value: seed.levelCounts })
+        if (seed.totalWords) await db.settings.put({ key: 'totalWords', value: seed.totalWords })
+        if (seed.advanced?.count) await db.settings.put({ key: 'advancedCount', value: seed.advanced.count })
       })
     })()
   }
   return initPromise
+}
+
+/** 追加雅思/托福词库，幂等 */
+async function ensureAdvanced(): Promise<void> {
+  await ensureInit()
+  if (await isAdvancedLoaded()) return
+  if (!advPromise) {
+    advPromise = (async () => {
+      const adv = await fetchSeed<AdvancedSeedFile>(ADVANCED_FILE)
+      await db.transaction('rw', db.words, db.settings, async () => {
+        await db.words.bulkPut(adv.words ?? [])
+        await db.settings.put({ key: 'advancedLoaded', value: true })
+      })
+    })().catch((err) => {
+      advPromise = null
+      throw err
+    })
+  }
+  return advPromise
+}
+
+async function isAdvancedLoaded(): Promise<boolean> {
+  const row = await db.settings.get('advancedLoaded')
+  return Boolean(row?.value)
+}
+
+async function totalWords(): Promise<number> {
+  const row = await db.settings.get('totalWords')
+  const stored = Number(row?.value)
+  return Number.isFinite(stored) && stored > 0 ? stored : db.words.count()
 }
 
 export function createBrowserStore(): StudyStore {
@@ -66,41 +133,60 @@ export function createBrowserStore(): StudyStore {
       return { ok: true, mode: 'browser' }
     },
 
+    loadAdvanced: ensureAdvanced,
+
+    async advancedLoaded() {
+      await ensureInit()
+      return isAdvancedLoaded()
+    },
+
     async meta() {
       await ensureInit()
-      const [words, learned, questions, sources, all] = await Promise.all([
-        db.words.count(),
+      const [learned, questions, sources, storedCounts, total, advCount] = await Promise.all([
         db.progress.count(),
         db.questions.count(),
         db.settings.get('sources'),
-        db.words.toArray(),
+        db.settings.get('levelCounts'),
+        totalWords(),
+        db.settings.get('advancedCount'),
       ])
-      const levelCounts: Record<string, number> = {}
-      for (const w of all) for (const t of w.tags ?? []) levelCounts[t] = (levelCounts[t] ?? 0) + 1
+
+      // 老库没有存 levelCounts，按当前词表现算一次并落盘
+      let levelCounts = storedCounts?.value as Record<string, number> | undefined
+      if (!levelCounts) {
+        levelCounts = {}
+        for (const w of await db.words.toArray()) {
+          for (const t of w.tags ?? []) levelCounts[t] = (levelCounts[t] ?? 0) + 1
+        }
+        await db.settings.put({ key: 'levelCounts', value: levelCounts })
+      }
+
       return {
-        words,
+        words: total,
         learned,
         questions,
         sources: (sources?.value as Meta['sources']) ?? [],
         levelCounts,
+        advancedCount: Number(advCount?.value) || undefined,
       }
     },
 
     async words(params: QueryWords = {}) {
       await ensureInit()
+      const levels = parseLevels(params.level)
+
+      // 雅思/托福档、搜索、按学习状态筛选都需要完整词表才准确
+      if (levels.some((lv) => ADVANCED_LEVELS.has(lv)) || params.q?.trim() || params.status) {
+        await ensureAdvanced()
+      }
+
       let rows = await db.words.toArray()
       const q = params.q?.trim().toLowerCase()
 
-      if (params.level) {
-        const levels = params.level
-          .split(',')
-          .map((s) => s.trim().toUpperCase())
-          .filter(Boolean)
-        if (levels.length) rows = rows.filter((w) => (w.tags ?? []).some((t) => levels.includes(t)))
-      }
-      if (params.primary && params.level) {
-        const first = params.level.split(',')[0]?.trim().toUpperCase()
-        if (first) rows = rows.filter((w) => (w.primaryLevel ?? '') === first)
+      if (levels.length) rows = rows.filter((w) => (w.tags ?? []).some((t) => levels.includes(t)))
+      if (params.primary && levels.length) {
+        const first = levels[0]
+        rows = rows.filter((w) => (w.primaryLevel ?? '') === first)
       }
       if (params.skipStop) rows = rows.filter((w) => !FUNCTION_WORDS.has(w.word))
       if (q) rows = rows.filter((w) => w.word.includes(q) || w.definition.toLowerCase().includes(q))
@@ -120,13 +206,12 @@ export function createBrowserStore(): StudyStore {
 
     async review(limit = 20, level) {
       await ensureInit()
+      const levels = parseLevels(level)
+      if (levels.some((lv) => ADVANCED_LEVELS.has(lv))) await ensureAdvanced()
+
       const progress = await db.progress.toArray()
       const byId = new Map(progress.map((p) => [p.wordId, p]))
       const now = new Date().toISOString()
-      const levels = (level ?? '')
-        .split(',')
-        .map((s) => s.trim().toUpperCase())
-        .filter(Boolean)
 
       const rows = (await db.words.toArray())
         .filter((w) => {
@@ -244,7 +329,7 @@ export function createBrowserStore(): StudyStore {
     async stats() {
       await ensureInit()
       const [total, progress, logs, words] = await Promise.all([
-        db.words.count(),
+        totalWords(),
         db.progress.toArray(),
         db.logs.toArray(),
         db.words.toArray(),

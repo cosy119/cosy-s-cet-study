@@ -118,6 +118,8 @@ export type Meta = {
   questions: number
   sources: SourceInfo[]
   levelCounts?: Record<string, number>
+  /** 浏览器模式下 advanced 分片的词数，用于提示「还有多少词没加载」 */
+  advancedCount?: number
 }
 
 export type SeedFile = {
@@ -125,9 +127,21 @@ export type SeedFile = {
   generatedAt: string
   levels?: string[]
   levelCounts?: Record<string, number>
+  /** 全量词数（core + advanced），用于展示真实总量 */
+  totalWords?: number
+  /** advanced 分片信息；没有这个字段说明是老版本的单文件 seed */
+  advanced?: { file: string; count: number; levels: string[] }
   words: Word[]
   questions: Question[]
   sources: SourceInfo[]
+}
+
+/** 雅思 / 托福独有词的分片文件 */
+export type AdvancedSeedFile = {
+  version: string
+  generatedAt: string
+  count: number
+  words: Word[]
 }
 
 export type QueryWords = {
@@ -162,4 +176,12 @@ export interface StudyStore {
   submit(answers: { questionId: number; answer: string }[]): Promise<{ score: number; total: number }>
   exportData(): Promise<string>
   importData(json: string): Promise<void>
+  /**
+   * 浏览器模式：按需加载雅思/托福词库（seed.advanced.json）。
+   * 首屏只灌 core，切到雅思/托福档或搜索时才追加，省掉 490 KB 的首次下载。
+   * API 模式数据全在 SQLite 里，实现为空操作。
+   */
+  loadAdvanced?(): Promise<void>
+  /** 浏览器模式：雅思/托福词库是否已加载；API 模式恒为 true */
+  advancedLoaded?(): Promise<boolean>
 }

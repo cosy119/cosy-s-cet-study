@@ -1,8 +1,9 @@
 /**
- * 把 public/data/seed.json 灌进 SQLite。
+ * 把 public/data/seed.json（core）+ seed.advanced.json（雅思/托福独有词）灌进 SQLite。
  *
- * 数据管线的单一事实来源是 seed.json（由 scripts/build-library.mjs 从原始词表生成）。
+ * 数据管线的单一事实来源是这两个 seed 文件（由 scripts/build-library.mjs 从原始词表生成）。
  * 本脚本只做「读 JSON → 写库」，不再自己解析原始词表，避免两套逻辑分叉。
+ * 静态版为了首屏体积把词库拆成两片，但 SQLite 侧必须是全量，所以两份都要读。
  *
  * 用法：npm run db:seed
  */
@@ -12,7 +13,8 @@ import path from 'node:path'
 
 const prisma = new PrismaClient()
 const root = process.cwd()
-const seedPath = path.join(root, 'public', 'data', 'seed.json')
+const dataDir = path.join(root, 'public', 'data')
+const seedPath = path.join(dataDir, 'seed.json')
 
 type SeedWord = {
   id: number
@@ -57,12 +59,26 @@ const chunk = <T>(arr: T[], size: number): T[][] => {
 
 const json = (v?: string[] | null) => (v && v.length ? JSON.stringify(v) : null)
 
+async function readWords(file: string): Promise<SeedWord[]> {
+  try {
+    const parsed = JSON.parse(await fs.readFile(path.join(dataDir, file), 'utf8')) as SeedFile
+    return Array.isArray(parsed.words) ? parsed.words : []
+  } catch {
+    return []
+  }
+}
+
 async function main() {
   const seed = JSON.parse(await fs.readFile(seedPath, 'utf8')) as SeedFile
-  if (!Array.isArray(seed.words) || seed.words.length === 0) {
+  const coreWords = Array.isArray(seed.words) ? seed.words : []
+  if (coreWords.length === 0) {
     throw new Error('seed.json 里没有词条，先跑 node scripts/build-library.mjs')
   }
-  console.log(`[seed] version=${seed.version} words=${seed.words.length} questions=${seed.questions?.length ?? 0}`)
+  const advWords = await readWords('seed.advanced.json')
+  seed.words = [...coreWords, ...advWords]
+  console.log(
+    `[seed] version=${seed.version} core=${coreWords.length} advanced=${advWords.length} questions=${seed.questions?.length ?? 0}`,
+  )
 
   // 重建词条与派生表；学习记录一并清空，因为重建后 wordId 会变化
   await prisma.reviewLog.deleteMany()

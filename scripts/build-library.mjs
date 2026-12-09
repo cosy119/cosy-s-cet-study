@@ -7,10 +7,11 @@
  *   public/data/seed.json                                                  上一次的词库（作为 base，保留已积累的元数据）
  *
  * 输出：
- *   public/data/seed.json        词库（带 levels 五档分级 + 雅思搭配/辨析/音标）
- *   public/data/phrases.json     短语与固定搭配（人工精选优先 + 雅思搭配自动提取）
- *   public/data/sentences.json   好句库（雅思例句筛选）
- *   public/data/writing.json     作文万能句
+ *   public/data/seed.json          词库 core（基础/四级/六级，带 levels 五档分级 + 雅思搭配/辨析/音标）
+ *   public/data/seed.advanced.json 词库 advanced（雅思/托福独有词，切档时按需加载）
+ *   public/data/phrases.json       短语与固定搭配（人工精选优先 + 雅思搭配自动提取）
+ *   public/data/sentences.json     好句库（雅思例句筛选）
+ *   public/data/writing.json       作文万能句
  *
  * 用法：node scripts/build-library.mjs
  */
@@ -106,9 +107,12 @@ function main() {
   }
 
   // ---------- 3. 以现有 seed 为 base ----------
+  // 拆分后词库在两份文件里，必须都读，否则 advanced 词会被当成新词重新分配 id，
+  // 用户已积累的学习进度（按 wordId 关联）就会全部错位。
   const prev = readJsonSafe(out('seed.json'), { words: [], questions: [], sources: [] })
-  const baseWords = prev.words ?? []
-  console.log(`[base] seed.json words=${baseWords.length}`)
+  const prevAdv = readJsonSafe(out('seed.advanced.json'), { words: [] })
+  const baseWords = [...(prev.words ?? []), ...(prevAdv.words ?? [])]
+  console.log(`[base] core=${prev.words?.length ?? 0} advanced=${prevAdv.words?.length ?? 0}`)
 
   const words = []
   const seen = new Set()
@@ -343,18 +347,38 @@ function main() {
     },
   ]
 
+  // ---------- 8.5 拆成 core / advanced ----------
+  // core：基础 + 四级 + 六级（primaryLevel 落在这三档），首屏只需要这一份
+  // advanced：只在雅思/托福词表里出现过的词，切到雅思/托福档再追加
+  // 判据用 primaryLevel 而不是 tags：四级词即使也出现在托福词表里，仍属于 core。
+  const CORE_LEVELS = new Set(['BASIC', 'CET4', 'CET6'])
+  const isCore = (w) => CORE_LEVELS.has(w.primaryLevel ?? 'BASIC')
+  const coreWords = words.filter(isCore)
+  const advancedWords = words.filter((w) => !isCore(w))
+  console.log(`[split] core=${coreWords.length} advanced=${advancedWords.length}`)
+
   const seed = {
-    version: '2.0.0',
+    version: '2.1.0',
     generatedAt: new Date().toISOString(),
     levels: LEVELS,
     levelCounts: counts,
-    words,
+    totalWords: words.length,
+    advanced: { file: 'seed.advanced.json', count: advancedWords.length, levels: ['IELTS', 'TOEFL'] },
+    words: coreWords,
     questions: prev.questions ?? [],
     sources,
   }
 
+  const advSeed = {
+    version: seed.version,
+    generatedAt: seed.generatedAt,
+    count: advancedWords.length,
+    words: advancedWords,
+  }
+
   fs.mkdirSync(path.dirname(out('seed.json')), { recursive: true })
   fs.writeFileSync(out('seed.json'), JSON.stringify(seed), 'utf8')
+  fs.writeFileSync(out('seed.advanced.json'), JSON.stringify(advSeed), 'utf8')
   fs.writeFileSync(out('phrases.json'), JSON.stringify({ version: '1.0.0', count: phrases.length, items: phrases }), 'utf8')
   fs.writeFileSync(out('sentences.json'), JSON.stringify({ version: '1.0.0', count: sentences.length, items: sentences }), 'utf8')
 
@@ -366,7 +390,8 @@ function main() {
   )
 
   const mb = (f) => (fs.statSync(out(f)).size / 1024 / 1024).toFixed(2) + ' MB'
-  console.log('[out] seed.json     ', mb('seed.json'))
+  console.log('[out] seed.json     ', mb('seed.json'), `(core ${coreWords.length})`)
+  console.log('[out] seed.advanced ', mb('seed.advanced.json'), `(advanced ${advancedWords.length})`)
   console.log('[out] phrases.json  ', mb('phrases.json'))
   console.log('[out] sentences.json', mb('sentences.json'))
   console.log('[out] writing.json  ', mb('writing.json'))
